@@ -21,7 +21,7 @@ registry/
 | Registrate 根 | `registry/CMRegistrate.java`（`CTNHMana.REGISTRATE = CMRegistrate.create()`，由 `CommonProxy.init()` 调 `registerRegistrate()`） |
 | 物品 | `registry/CMItems.java`, `registry/items/CMFuelItems.java` |
 | 方块 / BE / 实体 | `registry/CMBlocks.java`, `registry/CMBlockEntities.java`, `registry/CMEntities.java` |
-| 机器与多方块 | `registry/CMMachines.java`, `registry/CMMultiblockMachines.java`，分组定义在 `registry/multiblock/`（BloodMagic 1276 行、Botania 2035 行、ManaMachine 538 行、Misc 3025 行、ZenithMachine 425 行）；`BloodMagic.DEMON_WILL_GENERATOR` 用 `.cnLangValue("觉恋贴贴发电机")`，实现类 `DemonWillMachine`、id `demon_will_generator` |
+| 机器与多方块 | `registry/CMMachines.java`, `registry/CMMultiblockMachines.java`，分组定义在 `registry/multiblock/`（BloodMagic 1277 行、Botania 2035 行、ManaMachine 539 行、Misc 3025 行、ZenithMachine 425 行）；`BloodMagic.DEMON_WILL_GENERATOR` 用 `.cnLangValue("觉恋贴贴发电机")`，实现类 `DemonWillMachine`、id `demon_will_generator` |
 | 材料 / 元素 / tag prefix | `registry/CMMaterials.java`, `registry/CMElements.java`, `registry/CMTagPrefixes.java`, `registry/GTMaterialAddon.java` |
 | 配方类型 / 条件 | `registry/CMRecipeTypes.java`（28 个 `GTRecipeType`）, `registry/CMRecipeConditions.java` |
 | 效果 / 音效 / 粒子 / 贴图 / 模型层 | `registry/CMMobEffects.java`, `registry/sounds/{CMSoundEvent, CMSoundDefinitionsProvider}`, `registry/CMParticleTypes.java`, `registry/CMGuiTextures.java`, `registry/CMModelLayers.java` |
@@ -36,6 +36,7 @@ registry/
   - 材质：`registerMaterial` 建 `ctnhmana` 材质注册表，`registerMaterials`/`addMaterialFlag` → `CMMaterials.init()` / `GTMaterialAddon.init()`。
 - 配方移除经 `CTNHManaGTAddon.removeRecipes(...)` → `data/recipe/ManaRecipeRemoval`，不在注册类里写删除逻辑。
 - 多方块图案、中文名、tooltip 与配方类型接线写在 `registry/multiblock/<分组>`，实现留在 `common/multiblock/`。
+- **多方块署名 tooltip**：`CMRegistrate` 构造向 `CNRegistrate` 传 `new CTNHCopyright("Mana", 0xF481A3, 0xFFDB75, 0x79D895, 0xB39AFF)`；经 `CTNHMana.REGISTRATE` 注册的多方块由 `CTNHMultiblockMachineBuilder.register()` 在物品工具提示末尾追加分隔线与 `copyrightTooltip()`（`ctnhlib.tooltip.added_by` 填入 `CTNH` + 后缀；`CTNH` 固定 `0xFFB703`，`Mana` 逐字母取上述四色）。多方块定义不自行拼署名行。
 - 新增 tag 常量放 `registry/CMTags`，tag 数据生成在 `data/tags/`。
 
 ## ANTI-PATTERNS

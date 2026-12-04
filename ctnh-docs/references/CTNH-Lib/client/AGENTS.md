@@ -1,14 +1,15 @@
 # CTNH-LIB CLIENT DOMAIN
 
 ## OVERVIEW
-客户端共享基础设施（37 个 Java 文件）：`ClientProxy` 引导、方块高亮渲染、共享 Ponder 框架（场景基类 / lang 抽取 / tag 助手 / 机器 UI 栈 / 九宫格工具覆盖层 / 思索内「查看 UI 详情」按钮）。
+客户端共享基础设施（40 个 Java 文件）：`ClientProxy` 引导、方块高亮渲染、共享 Ponder 框架（场景基类 / lang 抽取 / tag 助手 / 物品 tag 批量思索 / tag 条目折叠轮播 / 机器 UI 栈 / 九宫格工具覆盖层 / 思索内「查看 UI 详情」按钮）。
 
 ## STRUCTURE
 ```text
 client/
 ├── ClientProxy.java
-├── ponder/                    # ButtonRow, CTNHPonderLang, CTNHPonderSceneBuilder, CTNHPonderTagHelper,
-│   │                          # FrameGuard, PonderUiButtons
+├── ponder/                    # ButtonRow, CTNHPonderItemTags, CTNHPonderLang, CTNHPonderSceneBuilder,
+│   │                          # CTNHPonderTagHelper, CyclingPonderButton, FrameGuard, PonderTagItemGroups,
+│   │                          # PonderUiButtons
 │   ├── machine/               # MachineEdit, MachineEditInstruction, MachineEdits, CoverChange,
 │   │                          # AutoOutputChange, FrontFacingChange, WorkingModelChange, ParallelChange,
 │   │                          # MaintenanceChange
@@ -28,7 +29,9 @@ client/
 | 高亮状态与渲染钩子 | `client/render/highlight/HighlightHandler.java`（`highlight(...)` / `expire()` / `getBlockData()` / `HighlightData`）、`HighlightRender.java`（`hook(RenderLevelStageEvent)`） |
 | Ponder 场景基类 | `client/ponder/CTNHPonderSceneBuilder.java` |
 | Ponder lang 抽取 | `client/ponder/CTNHPonderLang.java` |
-| Ponder tag 助手 | `client/ponder/CTNHPonderTagHelper.java` |
+| Ponder tag 助手 | `client/ponder/CTNHPonderTagHelper.java`（`registerTag` / `tagKey` / `tagDescriptionKey`） |
+| 物品 tag → 思索场景 | `client/ponder/CTNHPonderItemTags.java`（`forItemTags` / `components` / `onTagsUpdated` / `onLogout`，成员缓存 `MEMBERS`） |
+| Ponder tag 条目分组与轮播 | `client/ponder/PonderTagItemGroups.java`（`addGroup` / `addItemTagGroup` / `collapse`）、`client/ponder/CyclingPonderButton.java`（`currentCycleStep` / `showCycleStep`） |
 | 机器 UI 门面与摆放 API | `client/ponder/ui/MachineUI.java`（`of(...)` / `showFullUI()` / `scale()` / `fitToPanel()` / `showCircuit()` / `forceMultiblockActivated()` / `in(SceneBuilder)`）、`MachineUiStart.java` / `MachineUiAnchor.java`（`at` / `machinePos` / `scale` / `pointing`）、`MachineUiPlacement.java`（`slot` / `tank` / `recipe` / `outline*` / `show`） |
 | 机器 UI 面板 / 写入 / 点击 / 配方填充 | `client/ponder/ui/MachineUiPanelBuilder.java`, `MachineUiWrites.java`, `MachineUiInteraction.java`, `RecipeFiller.java`, `MachineUiElement.java`, `MachineUiOverlay.java`, `ConfiguratorTabs.java`, `CircuitSlots.java`, `ShowMachineUiInstruction.java`, `StackWrite.java` |
 | 九宫格工具覆盖层 | `client/ponder/ui/ToolGridPlacement.java`（`tool` / `toolItem` / `toolIcon` / `toolIconLift` / `sneakClick` / `hideTool` / `hideTips` / `highlight` / `show`）、`ToolGridElement.java`（3x3 网格线、格子动作图标、明暗渲染）、`ShowToolGridInstruction.java`（淡入淡出显隐） |
@@ -52,6 +55,8 @@ client/
 - `RecipeFiller` 按配方 id 找配方（`byId` 是唯一取配方链条，内部 `runtime(Recipe)` 同时接受 `GTRecipeDefinition` 与 `GTRecipe`；`needsCircuit` 预判配方是否要编程电路），按 GT 的 `IngredientIO` 标签把入料写进输入槽 / 输入储罐，配方里的编程电路经 `CircuitSlots` 摘进机器的电路槽，进度条走完后把成品写进输出槽 / 输出储罐，并在运行与待机之间切机器模型；时间线为入料 1 秒 → 进度条 1 秒 → 成品 1 秒。
 - `PonderUiButtons` 把「查看 UI 详情」按钮挂进 `PonderUI` 自己的控件表，随底部一排淡入淡出、被派发点击；按钮锚点（该排第一个不贴边、在左半边的按钮）由 `ButtonRow.anchor(...)` 判定，「一帧只处理一次」由 `FrameGuard` 保证；点击转 `MachineUiInteraction`，`PonderUIMixin` 在 `init` / `renderWindow` / `mouseClicked` / `tick` / `getPartialTicks` 上接线。
 - 思索编辑模式（`PonderIndex.editingModeActive()`）下，`MachineUiOverlay` 把悬停槽位 / 储罐 / 机器页按钮在机器里的真实序号加到 tooltip 首行，供 `slot(index)` / `tank(index)` / `outlineButton(index)` 对齐。
+- `CTNHPonderItemTags.forItemTags(helper, datagenAnchor, tags)` 返回 `MultiSceneBuilder`，按 `List<TagKey<Item>>` 给 tag 全部成员挂同一批场景：`GTCEu.isDataGen()` 为真时只登记 `datagenAnchor` 一个 id（`components` 在 datagen 期不展开 tag），运行期只挂 tag 成员；`components(explicit, tags)` 合并显式条目与 tag 成员（去重保序、剔除 `Items.AIR`、按 id 排序）。tag 成员由 `TagsUpdatedEvent`（`CLIENT_PACKET_RECEIVED`）缓存的物品 registry 解析，`ClientPlayerNetworkEvent.LoggingOut` 清空该 registry；成员集合变化时 `PonderIndex.reload()`，当前界面为 `PonderTagScreen` / `PonderIndexScreen` 时按窗口 `getGuiScaledWidth` / `getGuiScaledHeight` 重设界面。只在 Ponder 注册回调内调用。
+- `PonderTagItemGroups.addItemTagGroup(helper, ponderTag, itemTag)` 在 `registerTags` 内把 tag 当前成员并入类别并登记为一组；`addGroup(ponderTag, items)` 只登记显式条目（`Items.AIR` 剔除、少于两个去重条目不成组）。`collapse(tag, entries, variants)` 在 `PonderTagScreen.init` 中把组内合格条目折成一个代表条目：条目须在类别内、`PonderIndex.getSceneAccess().doScenesExistForId`、非类别主物品、未作为其他组代表，且组内多于一个；其余条目从显示集合移除，`variants` 记录代表物品 → 轮播栈。`mixin/ponder/PonderTagScreenMixin` 每 1000 ms 推进 `CyclingPonderButton` 的显示物品，悬停中的按钮停住、移开后回到共享步进，点击按当前显示物品开 `PonderUI`。
 - 消费方：Core、Energy、Bio、Mana、CTPP 各自的 `client/ponder/*SceneBuilder` + `*PonderTags`，在其 `CommonProxy` 中接线；机器 UI 栈的使用示例见 CTNH-Core `client/ponder/example/ChemicalReactorUi`。
 
 ## ANTI-PATTERNS

@@ -51,7 +51,7 @@ ctpp/
 | 接线柱与线缆 | `api/terminal/`、`common/terminal/`、`common/blockentity/VoltageTerminalBlockEntity.java`、`client/renderer/VoltageTerminalRenderer.java`、`syncdata/` |
 | 客户端 Ponder / 渲染 | `client/ponder/`（10）、`client/renderer/`（7） |
 | Mixin | `mixin/`、`src/main/resources/ctpp.mixins.json` |
-| 生成资源（444 个 JSON） | `src/generated/resources/`（`assets/ctpp/` 与 `data/{ctpp,create,curios,forge,gtceu,minecraft}/`） |
+| 生成资源（446 个 JSON） | `src/generated/resources/`（`assets/ctpp/` 与 `data/{ctpp,create,curios,forge,gtceu,minecraft}/`） |
 | 静态资源 | `src/main/resources/assets/ctpp/` |
 
 ## RECIPE TYPES

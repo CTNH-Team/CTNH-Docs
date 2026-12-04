@@ -1,7 +1,7 @@
 # CTNH-LIB MODULE
 
 ## OVERVIEW
-CTNH 全模块共享库，**两个包根**：`tech.vixhentx.mcmod.ctnhlib`（79 个 Java 文件）+ `com.ctnhlang`（11 个 Java 文件），合计 **90 个 Java 文件**。入口 `CTNHLib`（`@Mod("ctnhlib")`），代理 `common/CommonProxy` / `client/ClientProxy`。只放共享基础设施，无游戏内容；消费方为 CTNH-Core、CTNH-Energy、CTNH-Bio、CTNH-Mana、CTNH-Astral、CTPP、Create-Enough-Items。
+CTNH 全模块共享库，**两个包根**：`tech.vixhentx.mcmod.ctnhlib`（84 个 Java 文件）+ `com.ctnhlang`（11 个 Java 文件），合计 **95 个 Java 文件**。入口 `CTNHLib`（`@Mod("ctnhlib")`），代理 `common/CommonProxy` / `client/ClientProxy`。只放共享基础设施，无游戏内容；消费方为 CTNH-Core、CTNH-Energy、CTNH-Bio、CTNH-Mana、CTNH-Astral、CTPP、Create-Enough-Items。
 
 ## STRUCTURE
 源码根 `modules/CTNH-Lib/src/main/java/`（括号内为该域 Java 文件数）
@@ -10,10 +10,11 @@ CTNH 全模块共享库，**两个包根**：`tech.vixhentx.mcmod.ctnhlib`（79 
 com/ctnhlang/ (11)
 ├── CN, EN, Lang, LangFactory, Key, Prefix, Suffix, Domain, Category, IgnoreLang
 └── langprovider/LangKeyBuilder
-tech/vixhentx/mcmod/ctnhlib/ (79)
+tech/vixhentx/mcmod/ctnhlib/ (84)
 ├── CTNHLib.java
 ├── api/         (3)  CTNHValues, CrossParallelRecipeLogic, ICrossParallelRecipeLogicMachine
-├── client/      (37) ClientProxy；ponder/{ButtonRow, CTNHPonderLang, CTNHPonderSceneBuilder, CTNHPonderTagHelper, FrameGuard, PonderUiButtons}；
+├── client/      (40) ClientProxy；ponder/{ButtonRow, CTNHPonderItemTags, CTNHPonderLang, CTNHPonderSceneBuilder,
+│                     CTNHPonderTagHelper, CyclingPonderButton, FrameGuard, PonderTagItemGroups, PonderUiButtons}；
 │                     ponder/machine/{MachineEdit, MachineEditInstruction, MachineEdits, CoverChange,
 │                                      AutoOutputChange, FrontFacingChange, WorkingModelChange, ParallelChange, MaintenanceChange}；
 │                     ponder/ui/{MachineUI, MachineUiStart, MachineUiAnchor, MachineUiPlacement, MachineUiElement, MachineUiOverlay, MachineUiPanel,
@@ -25,15 +26,15 @@ tech/vixhentx/mcmod/ctnhlib/ (79)
 ├── common/      (2)  CommonProxy, MultiblockHelper
 ├── data/        (3)  CTNHDynamicDataPack, DataFilterPack, recipe/RecipeRemovalHelper
 ├── langprovider/ (2) Lang, LangProcessor
-├── mixin/       (5)  GTRecipesMixin, MachineBuilderMixin, PonderUIMixin, RecipeManagerApplyMixin, TMRVMixin
+├── mixin/       (6)  GTRecipesMixin, MachineBuilderMixin, PonderUIMixin, RecipeManagerApplyMixin, TMRVMixin；
+│                     ponder/PonderTagScreenMixin
 ├── network/     (1)  packets/BlockHighlightPacket
-├── registrate/  (14) CNRegistrate, CTNHLibNetworking；builders/*（10）；data/ProviderTypes；lang/RegistrateCNLangProvider
+├── registrate/  (15) CNRegistrate, CTNHCopyright, CTNHLibNetworking；builders/*（10）；data/ProviderTypes；
+│                     lang/RegistrateCNLangProvider
 └── utils/       (8)  AllBuilder2, ChunkList, CodecBuilder, EnvUtils, ExtendNbtUtils,
                      InfiniteMeteorTerrain, LockIdentityHashMap, MachineUtils
 src/main/resources/ctnhlib.mixins.json
 ```
-
-本模块没有 `jade/` 域（0 个 Java 文件），不要在 Lib 内重建 Jade provider 排序。
 
 ## WHERE TO LOOK
 | Concern | Location |
@@ -41,11 +42,13 @@ src/main/resources/ctnhlib.mixins.json
 | mod 入口 / 代理 | `CTNHLib`, `common/CommonProxy`, `client/ClientProxy` |
 | 跨并行配方逻辑与共享常量 | `api/CrossParallelRecipeLogic`, `api/ICrossParallelRecipeLogicMachine`, `api/CTNHValues` |
 | 动态数据包 / 静态包过滤 / 配方移除 | `data/CTNHDynamicDataPack`, `data/DataFilterPack`, `data/recipe/RecipeRemovalHelper` |
-| Mixin 补丁 | `mixin/{RecipeManagerApplyMixin, GTRecipesMixin, MachineBuilderMixin, TMRVMixin, PonderUIMixin}` |
+| Mixin 补丁 | `mixin/{RecipeManagerApplyMixin, GTRecipesMixin, MachineBuilderMixin, TMRVMixin, PonderUIMixin}`, `mixin/ponder/PonderTagScreenMixin` |
 | Registrate 与构建器 | `registrate/CNRegistrate`, `registrate/builders/*` |
 | 双语 lang 管线 | `com/ctnhlang/*`, `langprovider/{Lang, LangProcessor}`, `registrate/lang/RegistrateCNLangProvider`, `registrate/data/ProviderTypes` |
 | 网络与方块高亮 | `registrate/CTNHLibNetworking`, `network/packets/BlockHighlightPacket`, `client/render/highlight/*` |
 | 共享命令 | `command/CTNHCommands`, `command/CTNHCommandInspector`, `command/CTNHCommandChatHelper` |
+| 物品 tag 驱动的思索与 tag 条目轮播 | `client/ponder/CTNHPonderItemTags`, `client/ponder/PonderTagItemGroups`, `client/ponder/CyclingPonderButton` |
+| 机器版权行 | `registrate/CNRegistrate#copyrightTooltip`, `registrate/CTNHCopyright`, `registrate/builders/CTNHMultiblockMachineBuilder#addUnderTooltip` |
 | 客户端 Ponder 框架 / 机器 UI 栈 / 九宫格工具覆盖层 | `client/ponder/{CTNHPonderSceneBuilder, CTNHPonderLang, CTNHPonderTagHelper, PonderUiButtons, ButtonRow, FrameGuard}`；`client/ponder/ui/*`（`MachineUI` 门面 + `MachineUiPlacement` 链式 API + `ToolGridPlacement` 九宫格覆盖层）；`client/ponder/machine/*` |
 | 通用工具 | `utils/*` |
 | Mixin 配置 | `src/main/resources/ctnhlib.mixins.json` |
@@ -61,7 +64,7 @@ src/main/resources/ctnhlib.mixins.json
 | `com/ctnhlang/**`, `langprovider/**` | `ctnh-docs/references/CTNH-Lib/langprovider/AGENTS.md` | 改 lang 注解或注解处理器 |
 | `mixin/**` | `ctnh-docs/references/CTNH-Lib/mixin/AGENTS.md` | 加改 mixin 或 mixins json |
 | `network/**` | `ctnh-docs/references/CTNH-Lib/network/AGENTS.md` | 加改共享数据包 |
-| `registrate/**` | `ctnh-docs/references/CTNH-Lib/registrate/AGENTS.md` | 加共享构建器 / registrate 助手 |
+| `registrate/**` | `ctnh-docs/references/CTNH-Lib/registrate/AGENTS.md` | 加共享构建器 / registrate 助手 / 版权行 |
 | `utils/**` | `ctnh-docs/references/CTNH-Lib/utils/AGENTS.md` | 复用共享工具而非另起实现 |
 
 ## CONVENTIONS
@@ -75,6 +78,9 @@ src/main/resources/ctnhlib.mixins.json
 - **Ponder 机器 UI 栈集中在 `client/ponder`**：门面 `MachineUI`（`of(MachineDefinition)` / `of(Block)`）经 `CTNHPonderSceneBuilder.showUI(MachineUI)` 返回起点态 `MachineUiStart`，链式 API 完成摆放（`at` / `machinePos` / `scale` / `pointing`）、物品与流体写入（`slot(index).withItem(...)` / `tank(index).withFluid(...)`）、配方回放（`recipe(recipeId)`）、红框（`outline*`）与 `show(ticks)`；面板构建、写入时间线、点击转发、配方填充分别由 `MachineUiPanelBuilder`、`MachineUiWrites`、`MachineUiInteraction`、`RecipeFiller` 承担，`ponder/machine/*` 的 `MachineEdits` / `MachineEdit` 负责盖板、自动输出、正面朝向与工作模型的施加与还原（`setFrontFacing` 走 `MetaMachine.setFrontFacing` 并在场景里回读方块状态确认）。使用示例见 CTNH-Core `client/ponder/example/ChemicalReactorUi`。
 - **九宫格工具覆盖层**：`CTNHPonderSceneBuilder.showToolGrid(BlockPos, Direction)` 返回 `ToolGridPlacement`，在指定面画出 GT 手持工具时的 3x3 覆盖层（`ToolGridElement` 负责网格线、格子动作图标与明暗渲染，`ShowToolGridInstruction` 负责淡入淡出显隐）。默认工具为 `GTToolType.WRENCH`；格子内容由方块实现的 `IToolGridHighlight.sideTips(...)` 提供，`shouldRenderGrid(...)` 为 false 的工具（软锤 / 硬锤这类整面只有一个动作）只在面中央画一个图标，此时 `highlight(...)` 不生效并打一行 warn。`tool(GTToolType)` 换工具、`toolItem(ItemStack)` 换按键提示里的物品、`toolIcon(Pointing)` / `toolIconLift(double)` / `hideTool()` 调整外侧按键提示图标，`sneakClick()` 在提示前加「蹲下 +」，`hideTips()` 去掉格子动作图标，`highlight(cell[, delayTicks])` 把行优先编号的格子画满、其余压到 `0x44`（0 左上、4 中心、8 右下，可点名多格；一格都不点名时取正对这一面的中心格），`show(ticks)` 落地。
 - **思索「查看 UI 详情」按钮**：`client/ponder/PonderUiButtons` 把按钮挂进 `PonderUI` 自己的控件表，点击与开关状态经 `mixin/PonderUIMixin` 转给 `MachineUiInteraction`；按钮文案 lang key 为 `ctnhlib.ponder.ui.ui_details`，思索编辑模式下的槽位 / 储罐 / 机器页按钮序号提示用 `ctnhlib.tooltip.slot_index` / `ctnhlib.tooltip.tank_index` / `ctnhlib.tooltip.button_index`。
+- **物品 tag 驱动的思索**：`client/ponder/CTNHPonderItemTags.forItemTags(helper, datagenAnchor, tags)` 在 `registerScenes` 里按 `List<TagKey<Item>>` 批量挂场景，返回 `MultiSceneBuilder`，可直接链 `.addStoryBoard(...)`；`components(explicit, tags)` 合并显式条目与 tag 成员。`GTCEu.isDataGen()` 为真时只登记 `datagenAnchor` 一个 id（`components` 在 datagen 期不展开 tag）；运行期只挂 tag 全部成员，成员取自 `TagsUpdatedEvent`（`CLIENT_PACKET_RECEIVED`）缓存的物品 registry，剔除 `Items.AIR`、按 id 排序。缓存变化时 `PonderIndex.reload()`，当前界面为 `PonderTagScreen` / `PonderIndexScreen` 时按窗口尺寸重设界面让控件跟随重建后的索引；`ClientPlayerNetworkEvent.LoggingOut` 清空 registry 并重载。调用点必须在 Ponder 注册回调内，勿在静态初始化期读取 tag。
+- **Ponder tag 条目折叠为轮播**：`client/ponder/PonderTagItemGroups.addItemTagGroup(helper, ponderTag, itemTag)` 在 `registerTags` 里把 tag 当前成员并入类别并登记为一组，`addGroup(ponderTag, items)` 只登记显式条目；`mixin/ponder/PonderTagScreenMixin` 在 `PonderTagScreen.init` 里用 `collapse(tag, entries, variants)` 把组内合格条目折成一条，代表按钮为 `CyclingPonderButton`，按 `currentCycleStep()` 每 1000 ms 轮换显示物品，点击按当前显示物品开 `PonderUI`。折叠条件：组内多于一个条目、条目在类别内且 `doScenesExistForId`、不是类别主物品、未作为其他组的代表。
+- **版权行统一走 `CTNHCopyright`**：`CNRegistrate` 构造可传 `CTNHCopyright(suffix, colors...)`，`copyrightTooltip()` 有品牌对象时返回 `CTNHCopyright.tooltip()`，否则回落 `Component.translatable(getModid() + ".copyright.info")`；`CTNHMultiblockMachineBuilder.register()` 在分隔线后追加版权行，`addUnderTooltip(key)` 指定自定义 key 时覆盖默认版权行。
 - **Lib 不做游戏内容**：模块专属命令、包、构建器、Ponder 场景、Jade provider 一律放所属模块。
 
 ## ANTI-PATTERNS
@@ -82,6 +88,8 @@ src/main/resources/ctnhlib.mixins.json
 - 期望 `runData` 产出 GT 动态配方 JSON 并据此验证配方。
 - 在模块内重复实现 `RecipeRemovalHelper` / `DataFilterPack` 的移除逻辑。
 - 在 Lib 内加模块专属命令、数据包、构建器或 Ponder 场景。
+- 在消费模块自行拼接版权行或逐字着色文本；传 `CTNHCopyright`，由 `CNRegistrate#copyrightTooltip` 产出。
+- 用静态物品列表代替 `CTNHPonderItemTags` / `PonderTagItemGroups` 写死 tag 成员；tag 成员只在客户端同步后完整可读。
 - 新增 mixin `.java` 却不登记 `ctnhlib.mixins.json`。
 - 在 Lib 内重建 `jade/GTProvidersRegistrar` / `jade/JadePriorityManager`（Lib 无 `jade/` 包）。
 

@@ -27,6 +27,7 @@ client/
 | 客户端代理 | `client/ClientProxy.java` |
 | Ponder 插件 / 场景 / 标签 | `client/ponder/`（10 个类；`electric/` 与 `kinetic/` 两组场景） |
 | Ponder 场景注册（storyboard → 场景方法 + tag） | `client/ponder/CTPPPonderScenes.java`, `client/ponder/CTPPPonderTags.java` |
+| 思索对象的物品成员 | `data/tags/ItemTags.java` 的 `KINETIC_INPUT_HATCHES` / `KINETIC_OUTPUT_HATCHES`，由 `CTPPPonderScenes` 经 `CTNHPonderItemTags`、`CTPPPonderTags` 经 `PonderTagItemGroups` 消费 |
 | 机器界面演示（`MachineUI`） | `client/ponder/kinetic/`：流体输入仓（`BigDam` / `KineticGenerator` / `WindmillControlCenter`）与物品输入/输出总线（`SmashingFactory`） |
 | 风车控制中心结构与规则 | `client/ponder/kinetic/WindmillControlCenter.java`, `common/machine/multiblock/windmillController/WindMillControlMachine.java` |
 | 渲染器 | `client/renderer/`（7 个：工具箱、线剪、接线柱、发射器光束，以及两套 RenderType 常量） |
@@ -39,7 +40,7 @@ client/
 | 部件模型 | `client/CTPPPartialModels.java` |
 
 ## PONDER SCENES
-storyboard 位于 `src/main/resources/assets/ctpp/ponder/<scene>/common.nbt`；`CTPPPonderScenes.register()` 把 storyboard 绑到机器/方块组件与 tag，`PonderIndex.addPlugin(new CTPPPonderPlugin())` 在 `ClientProxy.onClientSetup()` 注册，客户端 lang 提取经 `CommonProxy.gatherData()` 的 `CTNHPonderLang.init(new CTPPPonderPlugin())`。
+storyboard 位于 `src/main/resources/assets/ctpp/ponder/<scene>/common.nbt`；`CTPPPonderScenes.register()` 把 storyboard 绑到机器/方块组件与物品 tag 成员，`PonderIndex.addPlugin(new CTPPPonderPlugin())` 在 `ClientProxy.onClientSetup()` 注册，客户端 lang 提取经 `CommonProxy.gatherData()` 的 `CTNHPonderLang.init(new CTPPPonderPlugin())`。
 
 | Storyboard | 绑定组件 | 场景方法 | 演示要点 |
 |------------|----------|----------|----------|
@@ -47,7 +48,7 @@ storyboard 位于 `src/main/resources/assets/ctpp/ponder/<scene>/common.nbt`；`
 | `smashing_factory/common` | `CTPPMultiblockMachines.SMASHING_FACTORY` | `SmashingFactory::Common` | 主方块、终端放置、粉碎轮朝向修正、应力接入、机械升级仓、物品输入/输出总线 |
 | `kinetic_generator/common` | `CTPPMultiblockMachines.KINETIC_GENERATOR` | `KineticGenerator::Common` | 主方块、磁铁与线圈、应力输入仓、机械升级仓、流体输入仓灌润滑油、能量输出仓 |
 | `windmill_control_center/common` | `CTPPMultiblockMachines.WINDMILL_CONTROL_CENTER` | `WindmillControlCenter::Common` | 自带风车轴承与转子、流体输入仓灌润滑油、应力输出仓、机械升级仓、周围风车轴承、冲突检测 |
-| `kinetic_hatch/common` | 全部 `CTPPMachines.KINETIC_INPUT_BOX` / `KINETIC_OUTPUT_BOX` 等级 | `KineticHatch::Common` | 等级与每级 4 倍应力 |
+| `kinetic_hatch/common` | `ItemTags.KINETIC_INPUT_HATCHES` / `KINETIC_OUTPUT_HATCHES` 成员（`CTPPMachines.KINETIC_INPUT_BOX` / `KINETIC_OUTPUT_BOX` 全部等级；lang datagen 锚点 `CTPPMachines.KINETIC_INPUT_BOX[GTValues.HV]`） | `KineticHatch::Common` | 等级与每级 4 倍应力 |
 | `carbonbrushes/common` | `CTPPMachines.CARBON_BRUSHES` + `CTPPBlocks.GENERATOR_COIL` | `CarbonBrushes::ponder` | 碳刷与发电线圈 |
 
 - 机器界面演示经 CTNH-Lib `MachineUI.of(...)` 建门面；`scene.showUI(ui).at(anchor).machinePos(pos)` 指定界面展示位置与对应机器，再链式写入流体 `tank(0).withFluid(stack, delay)` 或物品 `slot(0).withItem(stack, delay)`，以 `show(ticks)` 落地。
@@ -60,6 +61,8 @@ storyboard 位于 `src/main/resources/assets/ctpp/ponder/<scene>/common.nbt`；`
 ## CONVENTIONS
 - 客户端类不得进入 common 的构造路径；`CTPP.java` 经 `DistExecutor` 只在客户端创建 `ClientProxy`。
 - Ponder 场景经 `CTNHPonderLang.init(new CTPPPonderPlugin())` 在 `CommonProxy.gatherData()` 的 `includeClient()` 分支做 lang 提取。
+- 思索对象的物品成员经 tag 取：`CTNHPonderItemTags.forItemTags(helper, anchor, tags)` 在 `GTCEu.isDataGen()` 时用 lang datagen 锚点（`CTPPMachines.KINETIC_INPUT_BOX[GTValues.HV]`）注册，运行时组件取 `ItemTags.KINETIC_INPUT_HATCHES` / `KINETIC_OUTPUT_HATCHES` 的客户端同步成员；客户端收到 tag 包（`TagsUpdatedEvent` 的 `CLIENT_PACKET_RECEIVED`）或登出后 `CTNHPonderItemTags` 重算成员并 `PonderIndex.reload()`。
+- `PonderTagItemGroups.addItemTagGroup(helper, KineticHatch, tag)` 把 tag 成员并入思索标签 `KineticHatch`，在标签页把同组成员折叠为一个条目、以变体切换；场景绑定由 `CTPPPonderScenes` 独立完成。
 - 方块实体渲染注册在 `registry/CTPPBlockEntities.java` 的对应条目上，不在 `client/` 内自行注册。
 - 接线柱线缆几何必须调用 `api/terminal/TerminalWireGeometry`，渲染器内不重复实现。
 - `EmitterBeamRenderer` 只渲染服务端下发的光束：`BEAMS`（`id → EmitterBeam`）与 `BEAM_DIMS`（`id → 维度`）两份缓存由 `setBeam` / `removeBeam` 维护，逐帧按维度过滤；`ClientPlayerNetworkEvent.LoggingOut`（`onLogout`）清空两份缓存，防止上一条会话的光束漏进新世界（进入世界后服务端会在 chunk watch 时补发）。
