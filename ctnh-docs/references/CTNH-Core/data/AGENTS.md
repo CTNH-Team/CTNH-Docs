@@ -55,9 +55,11 @@ data/
 | 配方辅助 | `data/recipe/utils/` |
 | 材料 | `data/materials/`（25 个材料集）, `data/CTNHMaterialFlags.java` |
 | Tags/世界生成 | `data/tags/`, `data/worldgen/` |
+| 物品/方块 tag provider | `data/tags/ItemTags.java`（含 `DRUMS`）、`data/tags/StoneTags.java`，由 `CTNHCoreDatagen` 的 `ProviderType.ITEM_TAGS` / `BLOCK_TAGS` 接线 |
 
 ## CONVENTIONS
 - `src/generated/resources` 由 `:modules:CTNH-Core:runData` 产出；绝不手工编辑生成的 JSON。
+- 物品 tag：`CTNHCoreDatagen` 把 `ProviderType.ITEM_TAGS` 接到 `ItemTags::init`（`BLOCK_TAGS` 接 `StoneTags::init`）。`data/tags/ItemTags.java` 定义 `DRUMS`（`ctnhcore:drums`），收 `GTMachines` 的 8 种桶（`WOODEN_DRUM`、`BRONZE_DRUM`、`STEEL_DRUM`、`ALUMINIUM_DRUM`、`STAINLESS_STEEL_DRUM`、`GOLD_DRUM`、`TITANIUM_DRUM`、`TUNGSTENSTEEL_DRUM`），产出 `src/generated/resources/data/ctnhcore/tags/items/drums.json`；客户端 Ponder 按该 tag 绑定 `drum/common`，新增桶变体加入该 tag 即可。
 - 经 `CTNHCoreGTAddon.addRecipes()` 注册的 GT/GMT 配方属运行时动态数据包（`GTDynamicPackContents` / CTNH-Lib `CTNHDynamicDataPack`）：`runData` 对其**不产出 JSON**，它们不出现在 `src/generated/resources` 是预期行为，不是失败。完整声明见模块主文档 CONVENTIONS。
 - 配方生成器按 age、chain、Create/联动、迁移脚本、mod 修改、mana 桥接、多方块与木材域拆分。
 - 配方删除：`data/recipe/RecipeRemoval.java` 只登记过滤规则（`id`/`idRegex`/`mod`/`type`/`not`/`or`），通用过滤与 `RecipeManager.apply()` 注入由 CTNH-Lib `RecipeRemovalHelper`（`mixin/RecipeManagerApplyMixin`）提供，Core 侧不重复实现。动态配方刻意不过滤。GT 配方删除的 id 含配方类型路径（GT `FinishedRecipe#getId()` 为 `gtceu:<recipeType>/<name>`），按 `gtceu:centrifuge/<name>`、`gtceu:shaped/<name>` 这类完整 id 登记。

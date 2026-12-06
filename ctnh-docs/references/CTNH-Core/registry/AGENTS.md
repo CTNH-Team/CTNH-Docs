@@ -52,6 +52,8 @@ registry/
   - `CTNHMachines` 中 50 个分级机器/仓室用 `@Key("block.ctnhcore.*")` + `@CN` + `Lang` 字段逐级声明中文名（无公式）；不要以它们为模板新增内容。
   - lang 键名与玩家可见文案保持不变；方块的 `cnlang`/`cnLangValue` 只影响生成的中文 lang 条目。
 - 大型多方块注册文件使用 `spotless:off/on`；保留该局部格式化边界。
+- **版权尾行**：`CTNHRegistrate` 构造为 `super(CTNHCore.MODID, new CTNHCopyright(""))` —— 空后缀表示品牌行只含 `CTNH`（文案键 `ctnhlib.tooltip.added_by`）。`CTNHMultiblockMachineBuilder#register()` 给每台经 `REGISTRATE.multiblock(...)` 注册的多方块在 tooltip 末尾追加分隔线与 `CNRegistrate.copyrightTooltip()`；要换自定义尾行用 `.addUnderTooltip("<lang key>")`（该键替换版权行）。版权行由构建器统一挂载，注册链上不要重复添加。
+- **`MultiblocksA.FERMENTING_TANK` 图案**：空格位为 `Predicates.any()`、中轴 `O` 位为 `Predicates.air()`；内腔允许放方块，中轴保持通气。空格位保持 `Predicates.any()`，不要把内腔整体限制为空气。
 - `CTNHCoreGTAddon.initializeAddon()` 初始化物品、方块、方块实体与方块映射；后续 hook 注册 tag prefix、元素、矿石/流体矿脉、世界生成层、配方与配方删除。
 - `CTNHRegistrate` 与 `CTNHRegistration` 并存：`CTNHRegistration` 是装配 registrate 的入口（`REGISTRATE` 单例），不是重复实现。
 - 音效经 `CommonProxy.init()` 中的 `CTNHSoundEvents.SOUND_EVENTS` 注册；对应 `sounds.json` 与音频资源在 `src/main/resources/assets/ctnhcore/`。

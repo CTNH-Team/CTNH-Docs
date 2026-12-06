@@ -7,7 +7,7 @@ CTPP 的数据生成源（52 个 Java 文件）：配方 provider、tag 与模�
 ```text
 data/
 |-- CTPPDatagen.java, CuriosTags.java, ToolboxBlockstates.java
-|-- tags/                      # BlockTags, CustomTags, FluidTags, ItemTags
+|-- tags/                      # BlockTags, CustomTags, FluidTags, ItemTags（KINETIC_INPUT_HATCHES / KINETIC_OUTPUT_HATCHES）
 `-- recipe/
     |-- 12 顶层: CTPPRecipes, BigDamRecipes, BoomOfCreateRecipes, DieselGeneratorRecipes, ItemRecipes,
     |             KineticGeneratorRecipes, KineticSteamTurbineRecipes, PlaceableEmitterRecipes,
@@ -32,14 +32,15 @@ data/
 | Diesel builder | `data/recipe/builder/diesel/`（4） |
 | Vintage builder | `data/recipe/builder/vintage/`（8 个 builder + 抽象基类 + `VintageRecipeResult`） |
 | 风扇处理 | `data/recipe/fanprocessing/`（`CTPPFanProcessingTypes`、`CTPPRecipeTypeInfo`） |
-| tag | `data/tags/`（BlockTags、CustomTags、FluidTags、ItemTags） |
+| tag | `data/tags/`（BlockTags、CustomTags、FluidTags、ItemTags）；`ItemTags` 的 `KINETIC_INPUT_HATCHES` / `KINETIC_OUTPUT_HATCHES` 经 `CTPPDatagen.init()` 的 `ProviderType.ITEM_TAGS` 写到 `src/generated/resources/data/ctpp/tags/items/`（`kinetic_input_hatches.json`、`kinetic_output_hatches.json`） |
 | 工具箱方块状态 | `data/ToolboxBlockstates.java` |
 | Curios tag | `data/CuriosTags.java` |
 | 机器模型 | `common/data/model/CTPPMachineModels.java`（在 common 域） |
 
 ## CONVENTIONS
-- `src/generated/resources` 由 `:modules:CTPP:runData` 产出（当前 444 个 JSON：`assets/ctpp/` 下的 lang/blockstates/models，以及 `data/{ctpp,create,curios,forge,gtceu,minecraft}/` 下的配方与 tag）；不要手改生成物。
+- `src/generated/resources` 由 `:modules:CTPP:runData` 产出（当前 446 个 JSON：`assets/ctpp/` 下的 lang/blockstates/models，以及 `data/{ctpp,create,curios,forge,gtceu,minecraft}/` 下的配方与 tag）；不要手改生成物。
 - **GTM 动态包**：GT/GMT 配方经 `CTPPGTAddon.addRecipes()` 注册为运行时动态数据包（`GTDynamicPackContents` / CTNH-Lib `CTNHDynamicDataPack`），`runData` 对其**不产出 JSON**；静态 `src/generated/resources` 只含 tags/lang/models/worldgen/非 GT 配方。
+- 物品 tag key 以 `TagKey.create(Registries.ITEM, CTPP.id("<name>"))` 声明在 `data/tags/ItemTags.java`（命名空间 `ctpp`）；成员从 `CTPPMachines.KINETIC_INPUT_BOX` / `KINETIC_OUTPUT_BOX` 这类 `MachineDefinition` 数组按 `getItem()` 展开，`null` 条目跳过。
 - `MACERATOR_RECIPES` → `SMASHING_FACTORY_RECIPES` 的转换在 `CTPPRecipeTypes.init()` 内挂钩；`MIXER_RECIPES` → `KINETIC_MIXER_RECIPES` 的挂钩被注释掉，不要依赖。
 - `MillingRecipeBuilder` 的 `processingTime` 默认 100 tick，必须为正（非正则抛 `IllegalArgumentException`），序列化为 `processingTime`。
 - `PlaceableEmitterRecipes` 按 `CTPPMachines.PLACEABLE_EMITTER` 的等级表生成配方；GTCEu 高阶内容关闭时对应 emitter 物品为 `null`，代码已跳过。

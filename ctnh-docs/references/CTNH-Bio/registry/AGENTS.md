@@ -6,7 +6,7 @@ Bio 的注册中枢（17 个 Java 文件）：物品、方块、实体、机器�
 ## WHERE TO LOOK
 | Concern | Location |
 |---------|----------|
-| Registrate 根 | `registry/CBRegistrate.java`（`extends` CTNH-Lib `CNRegistrate`） |
+| Registrate 根 | `registry/CBRegistrate.java`（`extends` CTNH-Lib `CNRegistrate`；构造传 `new CTNHCopyright("Bio", 0xFA918A, 0xF67670, 0xDB4B4C)`，多方块条目 tooltip 分隔线后经 `CNRegistrate.copyrightTooltip()` 追加 `CTNH` + `Bio` 品牌行，逐字符着色） |
 | 物品 / 方块 / 实体 | `registry/CBItems.java`, `registry/CBBlocks.java`, `registry/CBEntities.java`, `registry/CBMaterialItems.java` |
 | 湿件元件 / 电路基板 / 生物核心 | `registry/CBItems.java`（`WETWARE_CAPACITOR` 等五个湿件元件、`WETWARE_CIRCUIT_BOARD` 与 `WETWARE_PRINTED_CIRCUIT_BOARD`、`BIO_CORES` 等级数组与 `SYNET_CORE` / `META_CORE` / `NOVA_CORE` / `OMNI_CORE`） |
 | 物品 tooltip 文案 | `registry/CBItems.java` 类顶部 `@CN` / `@EN` 注解的 `static Lang` 字段（`WetwareCapacitorTooltip` … `WetCircuitBoardTooltip`） |
