@@ -1,7 +1,7 @@
 # CTNH-LIB MIXIN DOMAIN
 
 ## OVERVIEW
-面向 GTM、`RecipeManager` 与 Create Ponder 的字节码补丁（6 个 Java 文件）。配置 `src/main/resources/ctnhlib.mixins.json`。
+面向 GTM、`RecipeManager`、Create Ponder 与 GT 玩家危害循环的字节码补丁（7 个 Java 文件）。配置 `src/main/resources/ctnhlib.mixins.json`。
 
 ## WHERE TO LOOK
 | Concern | Location |
@@ -10,16 +10,18 @@
 | 静态过滤表清理 | `GTRecipesMixin.java`：`@Mixin(value = GTRecipes.class, remap = false)`，在 `recipeRemoval` HEAD 调 `DataFilterPack.FILTERED.clear()` |
 | 机器构建器 lang 注入 | `MachineBuilderMixin.java`：`@Redirect` 拦 `MachineBuilder.register()` 内的 `BlockBuilder.register()`，实例实现 `ICNBuilder` 且 `getCNLangValue()` 非空时用 `ProviderTypes.CNLANG` 写入 descriptionId |
 | TMRV 配方 id 保留 | `TMRVMixin.java`：`@Redirect` 拦 `RecipeManager.Category.Recipe.getID` 内的 `ResourceLocation.fromNamespaceAndPath`，返回 `@Shadow` 的 `getOriginalID()` |
+| GT 背包辐射接管 | `GTInventoryHazardMixin.java`：`@Mixin(value = ForgeCommonEventListener.class, remap = false)`，在 `tickPlayerInventoryHazards` 上 `@Redirect` 拦 `IMedicalConditionTracker.progressRelatedCondition(Material)`，`RadiationTakeover.suppresses(material)` 为真时跳过，其余材料原样转发；`tracker.tick()`、PPE 耐久损耗与 `hazardsEnabled` 清理分支不受影响 |
 | 思索 UI 详情按钮接线 | `PonderUIMixin.java`：`@Mixin(PonderUI.class)`，在 `init`（RETURN）/ `renderWindow`（HEAD + RETURN）/ `mouseClicked`（HEAD，cancellable）/ `tick`（HEAD，cancellable；另有 RETURN）/ `getPartialTicks`（HEAD，cancellable）注入，委托 `PonderUiButtons`；`renderWindow` 与静态 `getPartialTicks` 带 `remap = false`，MC 侧方法不标；`MachineUiInteraction.enabled()` 时取消 `tick`、让 `getPartialTicks` 返回 `PonderUI.ponderPartialTicksPaused` 冻结场景 |
 | Ponder tag 条目折叠与轮播 | `ponder/PonderTagScreenMixin.java`：`@Mixin(PonderTagScreen.class)`；`init` 上 `@ModifyExpressionValue` 拦 `TagRegistryAccess.getItems(PonderTag)` → `PonderTagItemGroups.collapse(tag, entries, variants)`，两个 `@WrapOperation` 拦 `PonderButton.showing(ItemStack)` / `withCallback(BiConsumer)`（`ordinal = 0`）→ 生成 `CyclingPonderButton` 并按当前显示物品开 `PonderUI`；`renderWindow` HEAD 按 `CyclingPonderButton.currentCycleStep()` 每 1000 ms 刷新一轮，悬停按钮跳过 |
-| 注册与 refmap | `ctnhlib.mixins.json`：`package = tech.vixhentx.mcmod.ctnhlib.mixin`、`compatibilityLevel = JAVA_8`、`injectors.defaultRequire = 1`、`overwrites.requireAnnotations = true`；`mixins=[GTRecipesMixin, MachineBuilderMixin, RecipeManagerApplyMixin, TMRVMixin]`（4 个），`client=[PonderUIMixin, ponder.PonderTagScreenMixin]`（2 个）；`refmap` 指向构建期按 mod id 生成的映射表，源码树内不存放该文件 |
+| 注册与 refmap | `ctnhlib.mixins.json`：`package = tech.vixhentx.mcmod.ctnhlib.mixin`、`compatibilityLevel = JAVA_8`、`injectors.defaultRequire = 1`、`overwrites.requireAnnotations = true`；`mixins=[GTInventoryHazardMixin, GTRecipesMixin, MachineBuilderMixin, RecipeManagerApplyMixin, TMRVMixin]`（5 个），`client=[PonderUIMixin, ponder.PonderTagScreenMixin]`（2 个）；`refmap` 指向构建期按 mod id 生成的映射表，源码树内不存放该文件 |
 
 ## CONVENTIONS
 - 新增 mixin 类必须登记到 `ctnhlib.mixins.json` 的 `mixins`（客户端专用进 `client`）数组，否则不会加载。
 - 顺序敏感时显式写 `priority`（`RecipeManagerApplyMixin` = 1100）。
-- mixin 只读 Lib 自身状态（`RecipeRemovalHelper.getFilters()`、`DataFilterPack.FILTERED`），不引用任何功能模块。
+- mixin 只读 Lib 自身状态（`RecipeRemovalHelper.getFilters()`、`DataFilterPack.FILTERED`、`RadiationTakeover`），不引用任何功能模块。
 - 过滤器列表为空时提前 return（`RecipeManagerApplyMixin`）。
-- 目标类在 GTCEu、Create 等非 MC 包下时标 `remap = false`：`GTRecipesMixin` / `MachineBuilderMixin` / `TMRVMixin` 打在 `@Mixin` 上；`PonderUIMixin` 逐方法打在 `renderWindow` / `getPartialTicks` 上，MC 侧的 `init` / `mouseClicked` / `tick` 不标。
+- 目标类在 GTCEu、Create 等非 MC 包下时标 `remap = false`：`GTRecipesMixin` / `MachineBuilderMixin` / `TMRVMixin` / `GTInventoryHazardMixin` 打在 `@Mixin` 上；`PonderUIMixin` 逐方法打在 `renderWindow` / `getPartialTicks` 上，MC 侧的 `init` / `mouseClicked` / `tick` 不标。
+- `GTInventoryHazardMixin` 只做材料粒度接管：`RadiationTakeover.suppresses(material)` 为真时跳过那一次 `progressRelatedCondition`，开关在 `ctnhlib_radiation.yaml` 的 `radiation.features.takeoverGtHazards`，关闭后等价空操作。
 - 客户端 mixin 登记到 `client` 数组，且只委托 Lib 客户端类（`PonderUIMixin` → `PonderUiButtons` / `MachineUiInteraction`；`ponder/PonderTagScreenMixin` → `PonderTagItemGroups` / `CyclingPonderButton`），不直接引用功能模块。
 - Ponder 目标类（`PonderTagScreen` / `PonderButton` / `TagRegistryAccess`）非 MC 包：`@Shadow`、`@Inject` 标 `remap = false`；`@WrapOperation` / `@ModifyExpressionValue` 的 `@At` 写全限定方法签名并带 `remap = false`。
 
@@ -28,6 +30,7 @@
 - 在 mixin 里解析配方内容；这里只剔 map 键，解析留给 `RecipeManager`。
 - 在这里处理动态 GT 配方。
 - 在 mixin 内直接引用功能模块的类，破坏 Lib 的独立性。
+- 整段取消 `tickPlayerInventoryHazards`：同一个循环还负责 `tracker.tick()` 与 PPE 耐久损耗，只按材料跳过辐射那一步。
 
 ## SCOPE
 仅 Lib 自有的 bytecode 补丁。不放游戏逻辑。

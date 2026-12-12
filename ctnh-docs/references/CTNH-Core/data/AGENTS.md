@@ -1,7 +1,7 @@
 # CTNH-CORE DATA DOMAIN
 
 ## OVERVIEW
-`src/generated/resources` 的数据生成源码（147 个 Java 文件）：按 age/chain/域拆分的配方生成器、tags、材料（25 个材料集）与世界生成 provider。
+`src/generated/resources` 的数据生成源码（146 个 Java 文件）：按 age/chain/域拆分的配方生成器、tags、材料（25 个材料集）与世界生成 provider。
 
 ## STRUCTURE
 ```text
@@ -11,13 +11,17 @@ data/
 |-- CreateRecipeTypes.java        # mechanicalTier 用 Math.min(tier, 5)，不是 *2
 |-- item/                         # CrystalItems
 |-- machines/                     # GTNNMachines
-|-- materials/                    # 25 个材料集：BauxiteProcessingMaterials、BoronChainMaterials、GoldChainMaterials、NaquadahMaterials、PlatinumLineMaterials、RareEarthMaterials、SecondMaterials、SpecialMaterials、WetWareLineMaterials、ZrHfSeparationMaterials ...
+|-- materials/                    # 25 个材料集：BauxiteProcessingMaterials、BoronChainMaterials、GoldChainMaterials、NaquadahMaterials、PlatinumLineMaterials、RareEarthMaterials、SecondMaterials、SpecialMaterials、WetWareLineMaterials、YeastRelatedMaterials、ZrHfSeparationMaterials ...
 |-- tags/                         # CTNHBiomeTagsProvider, CTNHEntityTypeTagsProvider, CTNHExtraBlockTagsProvider, CTNHExtraFluidTagsProvider, CTNHExtraItemTagsProvider, ItemTags, StoneTags, TagClearHelper
 |-- worldgen/                     # CTNHBiomeModifiers
 `-- recipe/
     |-- CTNHCoreRecipeAddition.java  # addRecipes() 分发根
     |-- RecipeRemoval.java           # 只登记 ID 过滤规则（通用过滤在 CTNH-Lib）
     |-- WaferRecipes.java            # 精密电路晶圆掩膜
+    |-- BioChemistryRecipes.java     # 消化池 / 发酵罐 / 木质素与纤维素链
+    |-- YeastRecipes.java            # 酵母菌株 × 营养源的发酵配方与提纯、离心分离
+    |-- EUCellRecipes.java           # EU 单元、ME 能量仓、纯净晶体与星能
+    |-- SunRecipes.java              # 太阳产线（Sunnarium、光伏装配、液态阳光）
     |--（33 个顶层类）
     |-- age/                      # 10：LV..ZPM, PrimitiveKinetic
     |-- chain/                    # 30：AlumiumChain, BoronChain, BrineChain ...
@@ -29,7 +33,7 @@ data/
     |-- migrated/                 # AE2ScriptRecipe, AvaritiaScriptRecipes, BioScriptRecipes, GtceuScriptRecipes
     |-- modmodify/                # EIORecipes
     |   `-- omnicells/            # QuantumOmniRecipes
-    |-- multiblock/               # 11：AcceleratorRecipes, AstronomicalObservatoryRecipes, NaquadahReactorRecipes ...
+    |-- multiblock/               # 10：AcceleratorRecipes, AstronomicalObservatoryRecipes, NaquadahReactorRecipes ...
     |-- utils/                    # ComputationModifier, KeepIngredientRecipeHelper, NuclearComposition
     `-- wood/                     # WoodMachineRecipes, WoodTypeEntries, WoodTypeEntry
 ```
@@ -44,6 +48,11 @@ data/
 | 金链材料 | `data/materials/GoldChainMaterials.java` |
 | 晶圆/精密电路 | `data/recipe/WaferRecipes.java` |
 | Create 动力换算 | `data/CreateRecipeTypes.java`（tier 换算） |
+| 酵母材料 | `data/materials/YeastRelatedMaterials.java`（7 株酵母各自的酵母粉/发酵液/提取液，加 `LIGNIN`、`CELLULOSE`、`LYASE`、`WASTE_NUTRITION_LIQUID`、`POLLUTED_FLUORESCENCE_YEAST`、`RADIATION_MUTATED_YEAST`） |
+| 酵母配方 | `data/recipe/YeastRecipes.java`（`YEASTS` × `NUTRITIONS` 生成 `FERMENTING` 配方；每株另走 `MIXER_RECIPES` 酶解提纯、`CENTRIFUGE_RECIPES` 分离废液与酵母粉、`MACERATOR_RECIPES` 从原料研磨；`SequencedAssemblyRecipeBuilder` 做污染酵母，铀系配方做辐射突变株） |
+| 生物化学配方 | `data/recipe/BioChemistryRecipes.java`（`DIGESTING` 处理生物糠/动物粪便出 Biomass 或肥料+FermentedBiomass；`FERMENTING` 由 Biomass 加酵母粉出 FermentedBiomass；`MACERATOR_RECIPES`/`CENTRIFUGE_RECIPES` 从发光菇、树皮与木粉取 `LIGNIN`/`CELLULOSE`/`LYASE`） |
+| EU 单元与星能 | `data/recipe/EUCellRecipes.java`（ME 变电仓、超导线圈、`eu_cell_housing`、各等级 `eu_cell*`、纯净赛特斯/谐振/回声晶体、`energy_essence_secretion_*` 的 `FERMENTING` 配方、`stellar_energy` 走 `CULTIVATION_ROOM` 与 `DIFFERENTIAL_CENTRIFUGE_RECIPES`） |
+| 太阳产线 | `data/recipe/SunRecipes.java`（Sunnarium 的 `AUTOCLAVE_RECIPES`/`MIXER_RECIPES`、`PVB_RECIPE`、化学气相沉积、聚变、`CULTIVATION_ROOM`、等离子冷凝、激光分选、`PHOTOVOLTAIC_ASSEMBER`） |
 | 按 age 的配方 | `data/recipe/age/`（LV..ZPM, PrimitiveKinetic） |
 | 加工链 | `data/recipe/chain/`（30 条链） |
 | Create/联动配方 | `data/recipe/create/`, `data/recipe/immersiveaircraft/`, `data/recipe/multiblock/` |
@@ -66,6 +75,7 @@ data/
 - 覆写 GTCEu 工作台配方经 `VanillaRecipeHelper.addShapedRecipe`：它会给 id 自动补配方类型前缀（`shaped/`），所以传 `CTNHCore.id("crafttable/<name>")` 这类不含前缀、且与 `RecipeRemoval.gtceuRemovals()` 删除的 `gtceu:shaped/<name>` 不重名的值（如 ULV 机器外壳、LV 热力离心机）。同一产物不同来源的配方 id 必须唯一，否则 Forge provider 以 `Duplicate recipe ignored with ID` 丢弃后注册的那条；`PrimitiveKineticAgeRecipes` 的焦炉砖与焦黑砖两条烧炼各自用独立 id。
 - 引用物品/方块/流体**必须**使用静态注册对象（`GTMaterials.Iron`, `CTNHBlocks.*`, `TagPrefix.ingot`, `AEItems.X` 等），**禁止** `ResourceLocation` 字符串解析 + `ForgeRegistries` 查找，除非该对象不存在。见模块主文档 CONVENTIONS。
 - `CreateRecipeTypes` 的 mechanicalTier 换算为 `Math.min(GTUtil.getTierByVoltage(EUt), 5)`，适用于 MECHANICAL_PRESSOR/MIXER/CENTRIFUGE/SIFTER/LATHE。
+- 发酵类配方写 `CTNHRecipeTypes.FERMENTING`：线圈温度门槛用 `.blastFurnaceTemp(...)`（配方页读作 `ebf_temp`），培养温度写进 `data` 的 `growth_temp`；酵母配方按 `YEASTS` × `NUTRITIONS` 批量生成，id 形如 `<yeast>_yeast0_<nutrition>`，增删菌株或营养源只改这两张表。
 - 铝土矿材料：`IMPURE_SODIUM_ALUMINATE_SOLUTION` 公式 `(TiO2)(?)+4NaAl(OH)4+nH2O`、`PURE_SODIUM_ALUMINATE_SOLUTION` `NaAl(OH)4+H2O`、`RED_MUD` `(TiO2)(Fe(OH)3)(?)+nH2O`、`SODIUM_HYDROXIDE_BAUXITE` `(TiO2)(?)(Al2O3)2+4NaOH+nH2O` 等；lang 键 `impure/pure_sodium_aluminate_solution`。
 - AlumiumChain 离心电压：绿蓝宝石/蓝宝石/红宝石 `VA[HV]`，硅/镁 `VA[MV]`。
 - 硼链材料：`LEACHED_BORAX_SOLUTION`（`2NaCl+4H3BO3+nH2O`，酸浸硼砂溶液）、`BORON_TRIOXIDE`、`LEACHED_OLIVINE_SOLUTION`（`MgCl2+FeCl3+nH2O`，酸浸橄榄石溶液）、`MAGNESIUM_HYDROXIDE`（`Mg(OH)2`）、`IRON_HYDROXIDE`（`Fe(OH)3`）。
@@ -78,6 +88,7 @@ data/
 - 在 Core 侧重新实现配方删除的通用过滤逻辑（已由 CTNH-Lib `RecipeRemovalHelper` 提供）。
 - 用无输入输出的空 `recipeBuilder(id).save()` 冒充删除上游配方；删除一律走 `RecipeRemoval` 按真实 id 登记。
 - 直接把方块标签（如 `minecraft:soul_fire_base_blocks`）当物品 `Ingredient` 传入；`Registries.ITEM` 下的同名标签为空，会生成匹配不到任何输入的 `Ingredient`，须引用标签内的方块物品或其物品标签。
+- 在 `YeastRecipes` 里为单株菌手写逐条配方；菌株与营养源都由 `YEASTS`/`NUTRITIONS` 表驱动。
 
 ## SCOPE
 适用于 `src/main/java/io/github/cpearl0/ctnhcore/data` 及其子包。
@@ -85,6 +96,7 @@ data/
 ## READ WHEN
 - 在 Core 中新增或修改配方、tags、材料或世界生成 provider。
 - 排查生成的资源与 datagen 输出不一致。
+- 增删酵母菌株、营养源或发酵/消化配方。
 
 ## SOURCE OF TRUTH
 - `data/CTNHCoreDatagen.java`、`data/recipe/CTNHCoreRecipeAddition.java` 与 `data/recipe/` 下的 provider。

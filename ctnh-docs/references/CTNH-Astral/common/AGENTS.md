@@ -1,11 +1,11 @@
 # CTNH-ASTRAL COMMON DOMAIN
 
 ## OVERVIEW
-Astral 的共享启动与实现核心（49 个 Java 文件）：`CommonProxy` 与 `CAFluidInteractions`、世界生成方块实现类、真空密封附魔、火箭实体与火箭组装 / 发射 / 跨维度转移、供氧机、类型化环境模型（`environment/`）、天体定义与传送器（`universe/`）、网络通道（`network/`）、医疗条件桥（`medical/`）、氧气消费规则（`oxygen/`）、航天常量（`space/`）。
+Astral 的共享启动与实现核心（50 个 Java 文件）：`CommonProxy` 与 `CAFluidInteractions`、世界生成方块实现类、真空密封附魔、火箭实体与火箭组装 / 发射 / 跨维度转移、供氧机、类型化环境模型（`environment/`）、天体定义与传送器（`universe/`）、网络通道（`network/`）、医疗条件桥与太空本底辐射 provider（`medical/`）、氧气消费规则（`oxygen/`）、航天常量（`space/`）。
 
 ## STRUCTURE
 ```text
-common/                                    # 共 49 个 Java 文件
+common/                                    # 共 50 个 Java 文件
 ├── CommonProxy.java, CAFluidInteractions.java
 ├── block/           (8) AstralGrass, AstralGrassBlock, AstralTallGrassBlock, AstralFlowerBlock,
 │                        AstralSaplingBlock, MarsSaplingBlock, MoonlightCrystalBlock, SiliconBuddingBlock
@@ -16,7 +16,8 @@ common/                                    # 共 49 个 Java 文件
 │                         Temperature
 ├── event/           (2) CelestialTravelHandler, RocketDimensionTravelHandler
 ├── machine/         (2) multiblock/RocketAssemblyPlatformMachine, simple/OxygenEnricherMachine
-├── medical/         (2) MedicalConditionEventHandler, PlayerThermalProtectionEvent
+├── medical/         (3) AstralRadiationBackground, MedicalConditionEventHandler,
+│                        PlayerThermalProtectionEvent
 ├── network/         (5) CANetwork, C2SRequestTemperaturePacket, C2STeleportToBodyPacket,
 │                        S2COpenCelestialScreenPacket, S2CTemperaturePacket
 ├── oxygen/          (1) OxygenMachineRules
@@ -47,6 +48,7 @@ common/                                    # 共 49 个 Java 文件
 | 供氧机 | `common/machine/simple/OxygenEnricherMachine.java` |
 | 医疗条件桥 | `common/medical/MedicalConditionEventHandler.java` |
 | 玩家热防护贡献事件 | `common/medical/PlayerThermalProtectionEvent.java` |
+| 太空本底辐射 provider | `common/medical/AstralRadiationBackground.java`（`register()` / `svPerHour(...)`，转调 CTNH-Lib `CTNHRadiation.registerBackground`） |
 | 网络通道 | `common/network/CANetwork.java` |
 | 天体定义 | `common/universe/{CACelestialBodies, CelestialBody, CelestialBodyType, CelestialDisplay, CelestialRingDisplay}.java` |
 | 天体位置与轨道 | `common/universe/{CelestialPosition, StaticCelestialPosition, OrbitalCelestialPosition}.java` |
@@ -80,6 +82,8 @@ common/                                    # 共 49 个 Java 文件
 - **降落**：`beginLanding` 后服务端每 tick 以 `LANDING_MAX_SPEED = 1.2` 为上限、`LANDING_ACCELERATION = 0.04` 加速下降，到达 `padY + 1` 归零并结束降落。
 - **网络通道**：`CANetwork.CHANNEL` 的协议版本为 `"2"`，按注册顺序分配 `S2COpenCelestialScreenPacket`、`C2STeleportToBodyPacket`、`C2SRequestTemperaturePacket`（`PLAY_TO_SERVER`）、`S2CTemperaturePacket`（`PLAY_TO_CLIENT`）。温度请求只允许查询玩家 64 格内已加载区块，每游戏刻段（`gameTime / 20`）最多 16 次。
 - **医疗条件桥**：`MedicalConditionEventHandler` 单向依赖环境层与 GT `IMedicalConditionTracker`；阈值为 `LOW_PRESSURE_THRESHOLD = 0.0618F`、`BREATHABLE_OXYGEN = 0.16F`、`SEVERE_HYPOXIA_OXYGEN = 0.12F`，缺氧毛速率 +2/s，节拍 `DAMAGE_INTERVAL = 40`；`GT hazardsEnabled=false` 时整体关停。装备侧的热 / 冷防护通过 `PlayerThermalProtectionEvent` 追加，不在环境快照里改写。
+- **太空本底辐射**：`AstralRadiationBackground.register()` 以 `PRIORITY = 100` 向 CTNH-Lib 注册本底 provider（`CTNHRadiation.registerBackground`，须在 `FMLLoadCompleteEvent` 之前调用）；`svPerHour(...)` 读 `PlanetEnvironmentService.getEnvironment(level, pos).get(CAEnvironments.RADIATION).rate()`，`rate <= 0` 返回 `null`（让引擎全局本底继续生效），`level.getHeight(WORLD_SURFACE, x, z) > pos.getY() + 1` 时返回 `0.0`（遮挡且不回退默认值），否则返回 `rate × SV_PER_HOUR_PER_RAD`（`2.88`）。`CommonProxy.init()` 目前没有调用 `AstralRadiationBackground.register()`，接入时补在 `CAEnvironments.init()` 之后。
+- **天体物理量**：`CelestialBody` 的 `gravity()` 是表面重力（m/s²，`Builder#gravity`），`radius()` 是半径（米，`Builder#radius`）；`CACelestialBodies` 取值 SOL `0` / `0.0`、EARTH `9.8` / `6.371e6`、ASTRAL_PLANET `7.134` / `8.0e6`、ASTRAL_ORBIT `0` / `0.0`、MOON `1.622` / `1.737e6`、MARS `3.721` / `3.389e6`、VENUS `8.87` / `6.051e6`。恒星与卫星天体 `radius` 记 `0`，不参与地表视直径（`PlanetSkyRenderer` 只画 `PLANET`）；`radius` 的消费方在 client 域的 `PlanetSkyRenderer.apparentDiameter`。
 
 ## TRAIT OWNERSHIP
 `OxygenEnricherMachine` 内联 `OxygenEnricherRecipeLogic extends RecipeLogic`。约束以 `ctnh-docs/references/_architecture/AGENTS.md` 为准，本域重点：
@@ -98,6 +102,8 @@ common/                                    # 共 49 个 Java 文件
 - 在机器侧直接改环境基准或缓存环境快照；来源只提交增量，合成只经 `PlanetEnvironmentService`。
 - 在 `FMLLoadCompleteEvent` 之后注册 `EnvironmentType` 或静态群系修饰。
 - 在服务端分支之外调用 `setRocketStats` / `setRocketLaunchState`。
+- 在 Astral 侧再算一套辐射伤害或剂量；本底只经 `AstralRadiationBackground` 交给 CTNH-Lib 辐射引擎。
+- 把 `AstralRadiationBackground.svPerHour(...)` 的遮挡分支返回 `null`：那会让引擎回退到默认本底，遮挡必须返回 `0.0`。
 
 ## SCOPE
 适用于 `src/main/java/com/ctnh/ctnhastral/common` 及其子包。
@@ -106,6 +112,7 @@ common/                                    # 共 49 个 Java 文件
 - 修改 Astral 启动、附魔、火箭、供氧系统或方块实现。
 - 修改火箭跨维度转移的状态持久化、座位映射、落点或降落行为。
 - 修改环境类型、环境合成顺序、排放生命周期或医疗条件阈值。
+- 修改太空本底辐射折算系数、遮挡判定或天体 `gravity` / `radius` 数值。
 - 新增网络包或天体传送路径。
 
 ## SOURCE OF TRUTH
@@ -113,6 +120,7 @@ common/                                    # 共 49 个 Java 文件
 - 火箭转移与降落：`common/event/{RocketDimensionTravelHandler, CelestialTravelHandler}.java`, `common/entity/RocketContraptionEntity.java`, `common/machine/multiblock/RocketAssemblyPlatformMachine.java`。
 - 环境系统：`common/environment/**` 与 `registry/CAEnvironments.java`。
 - 氧气消费：`common/recipe/OxygenCondition.java`, `common/oxygen/OxygenMachineRules.java`。
+- 太空本底辐射：`common/medical/AstralRadiationBackground.java` 与 CTNH-Lib `tech.vixhentx.mcmod.ctnhlib.radiation.CTNHRadiation.registerBackground`。
 
 ## WORKFLOW
 1. 新增钩子前先核对 `CommonProxy.init()` / `commonSetup` / `loadComplete` 的顺序与依赖。

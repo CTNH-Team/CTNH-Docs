@@ -1,20 +1,20 @@
 # CREATE-ENOUGH-ITEMS MIXIN DOMAIN
 
 ## OVERVIEW
-`mixin/` 是 CEI 的补丁域（12 个 Java 文件）：改写 EMI 的配方页按钮、侧栏折叠组投影、搜索加速、标签展开与配方管理器，替换 TMRV 的配方忽略判定，并修补 Create JEI 的配方注册；附带 2 个 accessor。
+`mixin/` 是 CEI 的补丁域（13 个 Java 文件）：改写 EMI 的配方页按钮、侧栏折叠组投影、搜索加速、标签展开与配方管理器，兜住 EMI 重载管理器初始化期 mixin 诊断的并发修改异常，替换 TMRV 的配方忽略判定，并修补 Create JEI 的配方注册；附带 2 个 accessor。
 
 ## STRUCTURE
 ```
 mixin/
 ├── accessor/       # EditBoxAccessor
 ├── create/         # CreateJEIMixin（含 CategoryBuilderMixin 内部类）
-├── emi/            # 8: EmiApiTagExpandMixin, EmiRecipesMixin, EmiScreenManagerInputMixin,
-│                   #    EmiScreenManagerMixin, EmiScreenManagerScreenSpaceMixin, EmiSearchMixin,
-│                   #    EmiTagsMixin, RecipeScreenMixin
+├── emi/            # 9: EmiApiTagExpandMixin, EmiRecipesMixin, EmiReloadManagerMixin,
+│                   #    EmiScreenManagerInputMixin, EmiScreenManagerMixin,
+│                   #    EmiScreenManagerScreenSpaceMixin, EmiSearchMixin, EmiTagsMixin, RecipeScreenMixin
 ├── emi/accessor/   # GTEmiRecipeAccessor
 └── tmrv/           # RecipeManagerMixin
 ```
-`src/main/resources/cei.mixins.json`：`mixins` 6 项（`accessor.EditBoxAccessor`、`create.CreateJEIMixin`、`create.CreateJEIMixin$CategoryBuilderMixin`、`emi.EmiScreenManagerMixin`、`emi.EmiTagsMixin`、`tmrv.RecipeManagerMixin`）；`client` 7 项（`emi.EmiApiTagExpandMixin`、`emi.EmiRecipesMixin`、`emi.EmiScreenManagerInputMixin`、`emi.EmiScreenManagerScreenSpaceMixin`、`emi.EmiSearchMixin`、`emi.RecipeScreenMixin`、`emi.accessor.GTEmiRecipeAccessor`）。
+`src/main/resources/cei.mixins.json`：`mixins` 6 项（`accessor.EditBoxAccessor`、`create.CreateJEIMixin`、`create.CreateJEIMixin$CategoryBuilderMixin`、`emi.EmiScreenManagerMixin`、`emi.EmiTagsMixin`、`tmrv.RecipeManagerMixin`）；`client` 8 项（`emi.EmiApiTagExpandMixin`、`emi.EmiRecipesMixin`、`emi.EmiReloadManagerMixin`、`emi.EmiScreenManagerInputMixin`、`emi.EmiScreenManagerScreenSpaceMixin`、`emi.EmiSearchMixin`、`emi.RecipeScreenMixin`、`emi.accessor.GTEmiRecipeAccessor`）。
 
 ## WHERE TO LOOK
 | Concern | Location |
@@ -27,6 +27,7 @@ mixin/
 | 标签展开与关联搜索 | `mixin/emi/EmiApiTagExpandMixin.java` |
 | 快速配方索引替换 | `mixin/emi/EmiRecipesMixin.java` |
 | EMI tag 压缩修正 | `mixin/emi/EmiTagsMixin.java` |
+| EMI 重载期 mixin 诊断容错 | `mixin/emi/EmiReloadManagerMixin.java` |
 | Create JEI 配方注册修补 | `mixin/create/CreateJEIMixin.java` |
 | TMRV 配方忽略判定修补 | `mixin/tmrv/RecipeManagerMixin.java` |
 | GTCEu 配方访问 | `mixin/emi/accessor/GTEmiRecipeAccessor.java` |
@@ -50,6 +51,7 @@ mixin/
 - `EmiApiTagExpandMixin`：`displayRecipes`/`displayUses` 头部记录关联搜索上下文；启用时把 Forge 前缀关系组（`ingots`/`nuggets`/`hot_ingots`、`dusts`/`small_dusts`/`tiny_dusts`）展开成额外堆栈，并补 `forge:<suffix>` 与 `forge:molten_<suffix>` 流体条目，结果缓存于 `cei$tagCache`。
 - `EmiRecipesMixin` `@Overwrite` `EmiRecipes.bake()`，用 `FastRecipeManager` 建索引并记录耗时。
 - `EmiTagsMixin` 在 `EmiTags.getIngredient` 中拦截“含 NBT 的流体被错误压成 tag”的情况，直接返回 `ListEmiIngredient`。
+- `EmiReloadManagerMixin`：`Redirect` `EmiReloadManager.<clinit>` 中的 `EmiMixinTransformation.preach()`（`require = 1`，静态处理器 `cei$reportMixinsSafely`），只捕获 `ConcurrentModificationException`——诊断输出期间加载新 EMI 类会改动正在遍历的转换缓存，重入类加载也会触发——记 `EmiLog.warn` 后跳过剩余诊断，其余异常照常抛出。
 - `CreateJEIMixin` `@Overwrite` 掉 `registerExtraIngredients`；内部类 `CategoryBuilderMixin` 对 `MILLING`/`SMELTING` 强制全量注册、对 `BLASTING` 跳过，并重写 `removeRecipes` 按首槽物品排除。
 - `RecipeManagerMixin` 修补 TMRV `RecipeManager.addRecipe` 的忽略判定（对应 TooManyRecipeViewers issue #24：鼓风机只显示非原版配方）。
 - accessor 仅暴露读取：`EditBoxAccessor.cei$isBordered()`、`GTEmiRecipeAccessor.cei$getRecipe()`；保持名字与 mixin 目标一致，并与 `cei.mixins.json` 包路径同步。
@@ -61,6 +63,7 @@ mixin/
 - 把折叠组 G 按钮挪回搜索框右侧；当前行为是紧邻搜索框左侧。
 - 让 `RecipeScreenMixin` 的过滤刷新把 `tabPage`/`tab`/`page` 归零；必须保留聚焦分类与页码。
 - 把电压重置按钮放到最小/最大值按钮上方或与之重叠；它画在其下方（`cei$getVoltageMinButtonY() + 18`）。
+- 扩大 `EmiReloadManagerMixin` 的捕获范围到 `Exception`/`Throwable`；只有转换缓存变更（`ConcurrentModificationException`）可吞，其余异常必须外抛。
 
 ## SCOPE
 适用于 `src/main/java/com/ctnh/cei/mixin` 与 `src/main/resources/cei.mixins.json`。
@@ -69,6 +72,7 @@ mixin/
 - 修补 EMI 配方页、侧栏、搜索、标签展开、配方管理器、screen-manager 给予/填充，或 Create JEI、TMRV 行为。
 - 改动折叠组 tooltip 渲染、G 按钮位置或侧栏投影绘制。
 - 改动电压过滤按钮或配方页过滤刷新行为。
+- 改动 EMI 重载管理器初始化期的 mixin 诊断兜底。
 
 ## SOURCE OF TRUTH
 - `src/main/resources/cei.mixins.json` 与 `mixin/` 下的 mixin/accessor 类，尤其是 `mixin/emi/EmiScreenManagerMixin.java`、`mixin/emi/EmiScreenManagerInputMixin.java`、`mixin/emi/EmiScreenManagerScreenSpaceMixin.java`、`mixin/emi/RecipeScreenMixin.java`。

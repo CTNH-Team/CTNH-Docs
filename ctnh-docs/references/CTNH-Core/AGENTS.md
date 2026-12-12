@@ -1,7 +1,7 @@
 # CTNH-CORE MODULE
 
 ## OVERVIEW
-CTNH-Core 是 CTNH 整合包的核心模块，包根 `io.github.cpearl0.ctnhcore`，441 个 Java 文件。承载 GT/GregTech 机器实现（多元件多方块、发电机、动力机器）、材料与配方链、注册与数据生成、跨 mod 集成以及 Mixin 补丁。入口类：`CTNHCore`（mod 主类）、`CTNHCoreGTAddon`（GT addon，注册配方类型/材料/机器）、`CTNHConfig`（配置）；代理为 `CommonProxy` / `ClientProxy`。
+CTNH-Core 是 CTNH 整合包的核心模块，包根 `io.github.cpearl0.ctnhcore`，445 个 Java 文件。承载 GT/GregTech 机器实现（多元件多方块、发电机、动力机器）、材料与配方链、注册与数据生成、跨 mod 集成以及 Mixin 补丁。入口类：`CTNHCore`（mod 主类）、`CTNHCoreGTAddon`（GT addon，注册配方类型/材料/机器）、`CTNHConfig`（配置）；代理为 `CommonProxy` / `ClientProxy`。
 
 ## STRUCTURE
 源码根 `modules/CTNH-Core/src/main/java/io/github/cpearl0/ctnhcore/`（括号内为该域 Java 文件数）
@@ -11,65 +11,74 @@ ctnhcore/
 ├── CTNHCore / CTNHCoreGTAddon / CTNHConfig      # mod 入口、GT addon、配置
 ├── api/        (17) CTNHMultiblockBuilder；Pattern/{CTNHBlockMaps, CTNHPredicates, AsynBlockPattern, CTNHBoilerFireboxType}；
 │                     data/material/{CTNHMaterialIconSet, CTNHMaterialIconType, CTNHPropertyKeys, CatalystProperty}；
-│                     gui/CTNHGuiTextures；jade/{MultithreadRecipeLogicProvider, MultithreadRecipeOutputProvider, ThreadStatusProvider}（整体注释停用）；
+│                     gui/CTNHGuiTextures；jade/{MultithreadRecipeLogicProvider, MultithreadRecipeOutputProvider, ThreadStatusProvider}（整体注释，不注册 provider）；
 │                     machine/feature/{IDigitalMiner, IDynamicCasing}；machine/multiblock/UnlimitedItemStackTransfer；recipe/DigitalMinerLogic
-├── client/     (30) ClientProxy, ClientUtil；model/{ModelBase, ModelDefinition, TemplateModel, TurbineRotorModel}；
+├── client/     (33) ClientProxy, ClientUtil, ArkOfHomoInput（鸿蒙方舟按键输入）；
+│                     model/{ModelBase, ModelDefinition, TemplateModel, TurbineRotorModel}；
 │                     ponder/{CTNHCorePonderPlugin, CTNHCorePonderSceneBuilder, CTNHCorePonderScenes, CTNHCorePonderTags,
 │                             Electric/{AssemblyLine, ChemicalPlant, Cleanroom, CokeOven, ComputationNetwork,
-│                                       NeutronActivator},
+│                                       DistillationTower, NeutronActivator, VoidMiner},
 │                             Kinetic/{Meadow, MechanicalExporter}, Misc/{Drum, WrenchUsage}, example/ChemicalReactorUi,
 │                             machine/NeutronSensorChange}；
 │                     renderer/{ArcBlockRender, AstralPlanetSpecialEffects, DynamicCasingRender, HyperPlasmaTurbineRender,
 │                               MartialMoralityEyeRender, TurbineRotorRender, utils/RenderUtils}；util/SnowOverlayQuadOffset
-├── common/     (124) 代理与机器/方块/物品实现
-│   ├── block/ (CTNHFusionCasingType, CoilType, MaterialTurbineRotorBlock, PhotovoltaicBlock, SpaceStructuralFramework,
-│   │           TurbineRotorBlock, blockdata/{IPBData, ISSFData, PlanetMinerData})
+├── common/     (129) 代理与机器/方块/物品实现
+│   ├── block/ (9) CTNHFusionCasingType, CoilType, MaterialTurbineRotorBlock, PhotovoltaicBlock, SpaceStructuralFramework,
+│   │           TurbineRotorBlock, blockdata/{IPBData, ISSFData, PlanetMinerData}
 │   ├── blockentity/TurbineRotorBE；capability/EIOCapacitorProvider；enchantment/TemperatureEnchantment
 │   ├── entity/monster/{astralslime/AstralSlime, sightseerspitter/SightSeerSpitter}
-│   ├── gui/ (MachineModeFancyConfiguratorTest, SimpleNumberInputWidget, WPAAcceleratorGui,
-│   │         terminal/TerminalInputWidget, widget/SimpleNumberInputWidget)
-│   ├── item/ (19) ArkOfHomoItem, AstronomyCircuitItem, CatalystBehavior, ConnectTerminalItem, IDataItem, IDroneItem,
-│   │              IThrowableItem, MEAdvancedTerminalItem/Behavior, MultiblockHelper, ProgramItem,
-│   │              TurbineRotorItem/MaterialTurbineRotorItem, TagPrefixBehavior, ThrowableSummoner, debug/ReloadItem ...
-│   ├── machine/ (79) cover/CreativeEnergyCover
-│   │   ├── multiblock/ (69) 顶层 5 个通用多方块：KineticElectricMultiblockMachine, LargeBottleMachine,
-│   │   │            MultiblockComputationMachine, SlaughterHouseMachine, UnderfloorHeatingMachine
-│   │   │   ├── electric/ (34) AstronomicalMachine, BioMachine, ChemicalPlantMachine, FactoryMachine, MegaLCRMachine,
-│   │   │   │                   NeutronActivatorMachine, PlanetMiner, WideParticleAccelerator, multithread/CNCAlloySmelter,
-│   │   │   │                   rareearth/{ProcessControlMachine, ProcessControlProfile, ProcessControlled*MultiblockMachine} ...
+│   ├── gui/ (5) MachineModeFancyConfiguratorTest, SimpleNumberInputWidget, WPAAcceleratorGui,
+│   │         terminal/TerminalInputWidget, widget/SimpleNumberInputWidget
+│   ├── item/ (20) ArkOfHomoItem, ArkOfHomoCombat, AstronomyCircuitItem, CatalystBehavior, ConnectTerminalItem, IDataItem,
+│   │              IDroneItem, IThrowableItem, MEAdvancedTerminalItem/Behavior, MultiblockHelper, ProgramItem,
+│   │              SingleItemHandler, SnowCitySwordItem, TagPrefixBehavior, TestingTerminalBehavior,
+│   │              TurbineRotorItem/MaterialTurbineRotorItem, ThrowableSummoner, debug/ReloadItem
+│   ├── machine/ (82) cover/CreativeEnergyCover；fermentation/{FermentationMaterials, FermentationState}
+│   │   ├── multiblock/ (70) 顶层 4 个通用多方块：KineticElectricMultiblockMachine, LargeBottleMachine,
+│   │   │            MultiblockComputationMachine, SlaughterHouseMachine
+│   │   │   ├── electric/ (34) AstronomicalMachine, BioMachine, BlazeBlastFurnaceMachine, ChemicalPlantMachine,
+│   │   │   │                   CryotheumFreezer, DigestingTankMachine, FactoryMachine, FermentingTankMachine,
+│   │   │   │                   LargeFermentingTankMachine, ForestMachine, INFFluidDrillMachine/Logic, LargeDigitalMinerMachine,
+│   │   │   │                   LaserSorter, MartialMoralityEyeMachine, MegaLCRMachine, NeuroMatrixCompiler,
+│   │   │   │                   NeutronActivatorMachine, PlanetMiner, PlasmaAlloyBlast, ScalableReservoirComputingMachine,
+│   │   │   │                   SinopeChemical, SpacePhotovoltaicBaseStation, Superconducting_Penning_Trap, TestGuiMachine,
+│   │   │   │                   VoidMinerProcessingMachine/RecipeLogic, WPA_old（整文件注释）, WideParticleAccelerator,
+│   │   │   │                   multithread/CNCAlloySmelter,
+│   │   │   │                   rareearth/{ProcessControlMachine, ProcessControlProfile, ProcessControlled*MultiblockMachine}
 │   │   │   ├── generator/ (12) Arc_Generator, Arc_Reactor, ChemicalGeneratorMachine, HyperPlasmaTurbineMachine,
 │   │   │   │                    LargeNaquadahReactorMachine, MegaTurbineMachine, NanoscaleTriboelectricGenerator,
 │   │   │   │                    NaqReactorMachine, PhotoVoltaicDroneStation, PhotovoltaicPowerStationMachine,
 │   │   │   │                    WaterPowerStationMachine, WindPowerArrayMachine
 │   │   │   ├── kinetic/ (5) IndustrialPrimitiveBlastFurnaceMachine, KineticCentrifugeMachine, KineticMixerMachine,
 │   │   │   │                 MeadowMachine, NoEnergyMachine
-│   │   │   ├── part/ (12) CTNHPartAbility, CatalystHatchPartMachine, CircuitBusPartMachine, CompilerMachine,
-│   │   │   │                Creative*HatchPartMachine, DroneHolderMachine, HighSpeedPipeBlock,
-│   │   │   │                NeutronAcceleratorMachine, NeutronSensorMachine
+│   │   │   ├── part/ (14) CTNHPartAbility, CatalystHatchPartMachine, CircuitBusPartMachine, CompilerMachine,
+│   │   │   │                Creative*HatchPartMachine, DroneHolderMachine, FermentationInputPartMachine,
+│   │   │   │                FermentationOutputPartMachine, HighSpeedPipeBlock, NeutronAcceleratorMachine,
+│   │   │   │                NeutronSensorMachine
 │   │   │   └── quantum/quantum_core
 │   │   ├── simple/ (4) DigitalMiner, EfficiencyGeneratorMachine, HighPerformanceComputerMachine, SimpleComputationMachine
 │   │   └── trait/ (5) ScalableReservoirComputingLogic, SimpleComputationContainer,
 │   │               providable_net/{ProvidableNetInfo, ProvidableNetTrait, ProviderInfo}
+│   ├── network/ (1) ArkOfHomoNetwork（`ark_of_homo` 通道，PLAY_TO_SERVER 输入包）
 │   ├── recipe/ (5) KeepIngredientShapedRecipe, NeutronActivatorCondition, PlantCasingCondition, TierCasingCondition,
-│   │            builder/CTNHRecipeBuilder)
+│   │            builder/CTNHRecipeBuilder
 │   └── world/CTNHChunkLoading
-├── data/       (147) CTNHCoreDatagen, CTNHMaterialFlags, CreateRecipeTypes；item/CrystalItems；machines/GTNNMachines；
-│                     materials/ (25 个材料集，如 RareEarthMaterials, NaquadahMaterials, WetWareLineMaterials ...)；
-│                     recipe/ (33 顶层 + age/10 + chain/30 + multiblock/11 + create/6 + migrated/4 + mana/3 + wood/3 +
+├── data/       (146) CTNHCoreDatagen, CTNHMaterialFlags, CreateRecipeTypes；item/CrystalItems；machines/GTNNMachines；
+│                     materials/ (25 个材料集，如 RareEarthMaterials, NaquadahMaterials, YeastRelatedMaterials, WetWareLineMaterials ...)；
+│                     recipe/ (33 顶层 + age/10 + chain/30 + multiblock/10 + create/6 + migrated/4 + mana/3 + wood/3 +
 │                              utils/3 + cogniassembly/1 + immersiveaircraft/1 + modmodify/2 + generated/1)；
 │                     tags/ (8) CTNH*TagsProvider, ItemTags, StoneTags, TagClearHelper；worldgen/CTNHBiomeModifiers
-├── event/      (5)   BuildTaskManager, DimensionFlightHandler, ForgeClientEventHandler, ForgeEventHandler,
-│                     ProvidableNetEventHandler
-├── integration/(7)   creatediesel/{DistillationCategoryLayout, GTBedrockOilBridge}；
-│                     emi/{CTNHCoreEmiPlugin, CTNHExtraEmiPlugin}；ftbessentials/AsyncRtpManager；
-│                     legendary/{ArmorModifier, UnderfloorHeatingSystemTempModifier}
-├── mixin/      (50)  按目标 mod 分组：aecs, apotheosis, ars_nouveau, avaritia, create, creatediesel, dategen,
-│                     eclipticseasons, eio, emi, ftbchunks, ftbessentials, gtceu(+orevein), javd, legendarysurvival,
+├── event/      (6)   ArkOfHomoEvents, BuildTaskManager, DimensionFlightHandler, ForgeClientEventHandler,
+│                     ForgeEventHandler, ProvidableNetEventHandler
+├── integration/(5)   creatediesel/{DistillationCategoryLayout, GTBedrockOilBridge}；
+│                     emi/{CTNHCoreEmiPlugin, CTNHExtraEmiPlugin}；ftbessentials/AsyncRtpManager
+├── mixin/      (49)  按目标 mod 分组：aecs, apotheosis, ars_nouveau, avaritia, create, creatediesel, dategen,
+│                     eclipticseasons, eio, emi, ftbchunks, ftbessentials, gtceu(+orevein), javd,
 │                     mc, modernfix, ponder, tmrv, vintageimprovements；顶层 ChunkMixin, ChunkSerializerMixin, TagLoaderMixin
-├── registry/   (49) 注册中枢：CTNHRegistration/CTNHRegistrate, CTNHItems, CTNHBlocks, CTNHBlockEntities,
+├── registry/   (48) 注册中枢：CTNHRegistration/CTNHRegistrate, CTNHItems, CTNHBlocks, CTNHBlockEntities,
 │                     CTNHMultiblockMachines, CTNHRecipeTypes/Categories/Recipes/Conditions/Modifiers,
 │                     machines/{CTNHMachines, GTMachineModify, multiblock/*}, material/{CTNHMaterials, CTNHMaterialFlags,
-│                     CTNHMaterialBlocks, GTMaterialAddon}, ores/* (6), adventure/CTNHEnchantments, jade/CTNHJadePlugin（停用），
+│                     CTNHMaterialBlocks, GTMaterialAddon}, ores/* (6), adventure/CTNHEnchantments, jade/CTNHJadePlugin（`init()` 全体注释）,
 │                     sound/CTNHSoundEvents ...
 └── utils/      (9)  CTNHCelestialPower, CTNHCommonTooltips, CTNHMachineUtils, CTNHRecipeHelper, CoilTierHelper,
                      LayeredBiMap, MathUtils, OrientedItem, StructureUtils
@@ -84,15 +93,17 @@ ctnhcore/
 | 配方类型 / 条件 / 修饰符 | `registry/CTNHRecipeTypes`, `registry/CTNHRecipeCategories`, `registry/CTNHRecipeConditions`, `registry/CTNHRecipeModifiers` |
 | 材料与材料标志 | `registry/material/{CTNHMaterials, CTNHMaterialFlags, CTNHMaterialBlocks, GTMaterialAddon}`；材料集定义在 `data/materials/*` |
 | 矿物与矿脉 | `registry/ores/*`（按维度拆分）, `registry/CTNHOres`, `registry/CTNHWorldgenLayers`, `registry/CTNHFluidVeins` |
-| 多方块机器实现 | `common/machine/multiblock/electric/**`（34）、`generator/**`（12）、`kinetic/**`（5）、`part/**`（12）、`quantum/**`、顶层 5 个通用多方块 |
+| 多方块机器实现 | `common/machine/multiblock/electric/**`（34）、`generator/**`（12）、`kinetic/**`（5）、`part/**`（14）、`quantum/**`、顶层 4 个通用多方块 |
 | 多方块构建与图案 | `api/CTNHMultiblockBuilder`, `api/Pattern/{CTNHBlockMaps, CTNHPredicates, AsynBlockPattern, CTNHBoilerFireboxType}` |
 | 方块数据 / 方块实体 | `common/block/blockdata/{IPBData, ISSFData, PlanetMinerData}`, `common/blockentity/TurbineRotorBE`, `common/block/*` |
 | 机器 GUI / widget | `common/gui/**`（含 `WPAAcceleratorGui`, `terminal/TerminalInputWidget`）, `api/gui/CTNHGuiTextures` |
-| 客户端渲染 / 模型 / Ponder | `client/renderer/**`, `client/model/*`, `client/ponder/**`（超净间与算力网络场景在 `client/ponder/Electric/`，机器界面示例 `client/ponder/example/ChemicalReactorUi`） |
+| 客户端渲染 / 模型 / Ponder | `client/renderer/**`, `client/model/*`, `client/ponder/**`（机器场景在 `client/ponder/Electric/`，含蒸馏塔与虚空采矿场；机器界面示例 `client/ponder/example/ChemicalReactorUi`） |
+| 鸿蒙方舟 | `common/item/ArkOfHomoItem`（工具物品与充能条）、`common/item/ArkOfHomoCombat`（战技状态机）、`common/network/ArkOfHomoNetwork`（输入包）、`event/ArkOfHomoEvents`（服务端 tick/登出/受击）、`client/ArkOfHomoInput`（按键采集） |
+| 发酵与酵母产线 | `common/machine/fermentation/`, `common/machine/multiblock/electric/{FermentingTankMachine, LargeFermentingTankMachine}`, `common/machine/multiblock/part/Fermentation*PartMachine`, `data/materials/YeastRelatedMaterials`, `data/recipe/{YeastRecipes, BioChemistryRecipes}` |
 | 配方实现 | `data/recipe/**`（顶层 33；`age/`, `chain/`, `create/`, `multiblock/`, `migrated/`, `mana/`, `wood/`, `utils/`）, `data/recipe/CTNHCoreRecipeAddition` |
 | 配方移除 | `data/recipe/RecipeRemoval`（只登记过滤规则；通用过滤与 `RecipeManager.apply()` 注入由 CTNH-Lib `RecipeRemovalHelper` 提供） |
 | 数据生成 | `data/CTNHCoreDatagen`, `data/tags/**`, `data/worldgen/CTNHBiomeModifiers` |
-| 跨 mod 集成 | `integration/**`（creatediesel, emi, ftbessentials, legendary） |
+| 跨 mod 集成 | `integration/**`（creatediesel, emi, ftbessentials） |
 | Mixin 补丁 | `mixin/**`（按目标 mod 分组）；GT/GTCEu 相关在 `mixin/gtceu/**` |
 | 通用工具 | `utils/{CTNHMachineUtils, CTNHRecipeHelper, CoilTierHelper, StructureUtils, MathUtils}`，光伏维度倍率在 `utils/CTNHCelestialPower` |
 
@@ -100,11 +111,11 @@ ctnhcore/
 | Source area | Guide | Read before |
 |-------------|-------|-------------|
 | `api/**` | `ctnh-docs/references/CTNH-Core/api/AGENTS.md` | 新增多方块构建器 / 图案谓词 / 机器 feature 接口 |
-| `client/**` | `ctnh-docs/references/CTNH-Core/client/AGENTS.md` | 新增渲染器 / 模型 / Ponder 场景 |
+| `client/**` | `ctnh-docs/references/CTNH-Core/client/AGENTS.md` | 新增渲染器 / 模型 / Ponder 场景 / 按键输入 |
 | `common/**` | `ctnh-docs/references/CTNH-Core/common/AGENTS.md` | 新增或修改机器、物品、方块、BE、GUI |
 | `data/**` | `ctnh-docs/references/CTNH-Core/data/AGENTS.md` | 新增材料、配方、tag、矿石与世界生成 |
 | `event/**` | `ctnh-docs/references/CTNH-Core/event/AGENTS.md` | 监听 Forge 事件 / 构建任务 / 区块网络 |
-| `integration/**` | `ctnh-docs/references/CTNH-Core/integration/AGENTS.md` | 对接 EMI / Create Diesel / FTB / Legendary 等外置 mod |
+| `integration/**` | `ctnh-docs/references/CTNH-Core/integration/AGENTS.md` | 对接 EMI / Create Diesel / FTB Essentials 等外置 mod |
 | `mixin/**` | `ctnh-docs/references/CTNH-Core/mixin/AGENTS.md` | 打补丁到上游 mod 或 MC 本体 |
 | `registry/**` | `ctnh-docs/references/CTNH-Core/registry/AGENTS.md` | 新增任何注册对象（物品/方块/BE/机器/配方类型） |
 | `utils/**` | `ctnh-docs/references/CTNH-Core/utils/AGENTS.md` | 复用工具类而非另起实现 |
