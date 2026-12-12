@@ -1,7 +1,7 @@
 # CREATE-ENOUGH-ITEMS MODULE
 
 ## OVERVIEW
-Create-Enough-Items（`cei`）是 CTNH 的 EMI 体验模块，包根 `com.ctnh.cei`，31 个 Java 文件。覆盖 EMI 侧栏折叠组（含成员数量与 Alt+左键切换提示）、配方页过滤（精选/回收、Create 派生重复配方、GTCEu 电压区间）与刷新时保留聚焦页、关联搜索与标签展开、拖拽物品名填充搜索框、作弊模式流体容器填充、EMI 居中搜索栏禁用，以及静态 EMI 规则资源。命名空间为 `com.ctnh.cei`（不是 `com.moguang.cei`）。
+Create-Enough-Items（`cei`）是 CTNH 的 EMI 体验模块，包根 `com.ctnh.cei`，32 个 Java 文件。覆盖 EMI 侧栏折叠组（含成员数量与 Alt+左键切换提示）、配方页过滤（精选/回收、Create 派生重复配方、GTCEu 电压区间）与刷新时保留聚焦页、关联搜索与标签展开、拖拽物品名填充搜索框、作弊模式流体容器填充、EMI 居中搜索栏禁用、EMI 重载期 mixin 诊断容错，以及静态 EMI 规则资源。命名空间为 `com.ctnh.cei`（不是 `com.moguang.cei`）。
 
 ## STRUCTURE
 源码根 `modules/Create-Enough-Items/src/main/java/com/ctnh/cei/`（括号内为该域 Java 文件数）
@@ -13,12 +13,12 @@ cei/
 ├── common/   (1)            # CommonProxy：注册 registrate、datagen 与 GTCEu 监听占位
 ├── data/     (1)            # CEIDatagen：仅挂 lang processor
 ├── event/    (1)            # ForgeClientEventHandler：客户端 tick 驱动 tooltip 烘焙队列
-├── mixin/    (12)           # accessor/、create/、emi/(8)、emi/accessor/、tmrv/
+├── mixin/    (13)           # accessor/、create/、emi/(9)、emi/accessor/、tmrv/
 ├── registry/ (1)            # CEIRegistrate：CTNH-Lib CNRegistrate 的薄封装
 └── utils/    (13)           # emi/ 及 collapsible/duplicate/featured/search/voltage 子包
 ```
 
-`mixin/` 12 个：`accessor/EditBoxAccessor`、`create/CreateJEIMixin`（含内部类 `CategoryBuilderMixin`）、`emi/` 8 个、`emi/accessor/GTEmiRecipeAccessor`、`tmrv/RecipeManagerMixin`。
+`mixin/` 13 个：`accessor/EditBoxAccessor`、`create/CreateJEIMixin`（含内部类 `CategoryBuilderMixin`）、`emi/` 9 个、`emi/accessor/GTEmiRecipeAccessor`、`tmrv/RecipeManagerMixin`。
 
 `utils/` 13 个：`emi/TooltipBakeQueue`；`emi/collapsible/`(1)、`emi/duplicate/`(2)、`emi/featured/`(2)、`emi/search/`(5)、`emi/voltage/`(2)。
 
@@ -29,7 +29,8 @@ cei/
 | 代理 | `client/ClientProxy.java`, `common/CommonProxy.java` |
 | Registrate | `registry/CEIRegistrate.java` |
 | Datagen 钩子 | `data/CEIDatagen.java` |
-| EMI mixin | `mixin/emi/`（8）, `mixin/emi/accessor/GTEmiRecipeAccessor.java` |
+| EMI mixin | `mixin/emi/`（9）, `mixin/emi/accessor/GTEmiRecipeAccessor.java` |
+| EMI 重载期 mixin 诊断容错 | `mixin/emi/EmiReloadManagerMixin.java`（`Redirect` `EmiReloadManager.<clinit>` 中的 `EmiMixinTransformation.preach()`，捕获 `ConcurrentModificationException` 后 `EmiLog.warn` 并跳过剩余诊断） |
 | 流体堆栈给予 / 居中搜索栏禁用 | `mixin/emi/EmiScreenManagerMixin.java`（流体堆栈 → GT `FLUID_CELL`、光标容器填充、`EmiConfig.centerSearchBar` 强制关闭） |
 | 折叠组 G 按钮与分组 tooltip | `mixin/emi/EmiScreenManagerInputMixin.java`（搜索框左侧绘制 G 按钮，追加分组数量/切换提示行） |
 | 配方页按钮（精选 / 关联搜索 / 重复） | `mixin/emi/EmiScreenManagerInputMixin.java` + `mixin/emi/RecipeScreenMixin.java`（绘制与点击处理；`cei$toggleFeaturedRecipes` / `cei$toggleAssociatedSearch` / `cei$toggleDuplicateRecipes`） |
@@ -93,6 +94,7 @@ cei/
 - 改动 EMI/Create/TMRV mixin 目标或静态规则 JSON。
 - 改动折叠组 G 按钮、侧栏投影绘制或分组 tooltip 渲染。
 - 改动配方页过滤按钮（精选/关联搜索/重复/电压）或过滤刷新行为。
+- 改动 EMI 重载期 mixin 诊断容错（`mixin/emi/EmiReloadManagerMixin.java`）。
 
 ## SOURCE OF TRUTH
 - 注册与生命周期：`CreateEnoughItems.java`、`common/CommonProxy.java`。

@@ -1,19 +1,20 @@
 # CTNH-ASTRAL MODULE
 
 ## OVERVIEW
-CTNH-Astral 是 CTNH 的星界模块，包根 `com.ctnh.ctnhastral`，mod id `ctnhastral`，135 个 Java 文件。承载天体与星球内容：火箭组装 / 发射 / 星图选点 / 跨维度落地、月球与火星等自定义维度、类型化环境模型（气压 / 气体分压 / 温度 / 腐蚀 / 辐射）、GTCEu 材料与元素、真空密封附魔与医疗条件桥、TerraBlender 生物群系区域，以及集中式世界生成（生物群系 / 维度 / 密度函数 / 噪声设置 / 结构 / 地物 / 地形）。入口类：`CTNHAstral`（mod 主类）、`CTNHAstralGTAddon`（GT addon，注册 tag prefix / 元素 / 配方）；代理为 `CommonProxy` / `ClientProxy`。
+CTNH-Astral 是 CTNH 的星界模块，包根 `com.ctnh.ctnhastral`，mod id `ctnhastral`，139 个 Java 文件。承载天体与星球内容：火箭组装 / 发射 / 星图选点 / 跨维度落地、月球与火星等自定义维度、类型化环境模型（气压 / 气体分压 / 温度 / 腐蚀 / 辐射）、GTCEu 材料与元素、真空密封附魔与医疗条件桥、行星本底辐射接入 CTNH-Lib 辐射引擎、地表行星天空渲染（立方体展开贴图 + 视直径 + 光照）、TerraBlender 生物群系区域，以及集中式世界生成（生物群系 / 维度 / 密度函数 / 噪声设置 / 结构 / 地物 / 地形）。入口类：`CTNHAstral`（mod 主类）、`CTNHAstralGTAddon`（GT addon，注册 tag prefix / 元素 / 配方）；代理为 `CommonProxy` / `ClientProxy`。
 
 ## STRUCTURE
 源码根 `modules/CTNH-Astral/src/main/java/com/ctnh/ctnhastral/`（括号内为该域 Java 文件数）
 
 ```text
-ctnhastral/                                     # 共 135 个 Java 文件
+ctnhastral/                                     # 共 139 个 Java 文件
 ├── CTNHAstral / CTNHAstralGTAddon              # mod 入口、GT addon
 ├── api/        (1)   loot/LootBuilder
-├── client/     (6)   ClientEnvironmentTemperature, ClientProxy, RocketLaunchHud,
+├── client/     (9)   ClientEnvironmentTemperature, ClientProxy, RocketLaunchHud,
 │                     gui/screen/CelestialSelectionScreen,
-│                     render/{MoonEffects, SiliconCrystalColors}
-├── common/     (49)  CommonProxy, CAFluidInteractions
+│                     render/{AtmosphericPlanetEffects, MoonEffects, OverworldPlanetSky,
+│                             PlanetSkyRenderer, SiliconCrystalColors}
+├── common/     (50)  CommonProxy, CAFluidInteractions
 │   ├── block/           (8) AstralGrass, AstralGrassBlock, AstralTallGrassBlock, AstralFlowerBlock,
 │   │                        AstralSaplingBlock, MarsSaplingBlock, MoonlightCrystalBlock,
 │   │                        SiliconBuddingBlock
@@ -24,7 +25,8 @@ ctnhastral/                                     # 共 135 个 Java 文件
 │   │                         Radiation, Temperature
 │   ├── event/           (2) CelestialTravelHandler, RocketDimensionTravelHandler
 │   ├── machine/         (2) multiblock/RocketAssemblyPlatformMachine, simple/OxygenEnricherMachine
-│   ├── medical/         (2) MedicalConditionEventHandler, PlayerThermalProtectionEvent
+│   ├── medical/         (3) AstralRadiationBackground, MedicalConditionEventHandler,
+│   │                        PlayerThermalProtectionEvent
 │   ├── network/         (5) CANetwork, C2SRequestTemperaturePacket, C2STeleportToBodyPacket,
 │   │                         S2COpenCelestialScreenPacket, S2CTemperaturePacket
 │   ├── oxygen/          (1) OxygenMachineRules
@@ -75,6 +77,7 @@ ctnhastral/                                     # 共 135 个 Java 文件
 | 机器耗氧 / 进气规则 | `common/oxygen/OxygenMachineRules.java` |
 | 真空密封附魔 | `common/enchantment/VacuumSealEnchantment.java`, `data/CAEnchantments.java` |
 | 医疗条件桥 | `common/medical/{MedicalConditionEventHandler, PlayerThermalProtectionEvent}.java`, `data/CAMedicalConditions.java`, `data/CADamageTypes.java` |
+| 辐射本底 provider（Sv/h） | `common/medical/AstralRadiationBackground.java`（`register()` → `CTNHRadiation.registerBackground`，读 `CAEnvironments.RADIATION`） |
 | 天体定义与星图数据 | `common/universe/{CACelestialBodies, CelestialBody, CelestialBodyType, CelestialDisplay}.java` |
 | 跨维度落点与传送器 | `common/universe/{CelestialEntityTeleporter, CelestialTeleportTargets, CelestialTeleporter}.java` |
 | 网络通道与包 | `common/network/CANetwork.java` + 同包四个 packet 记录 |
@@ -84,7 +87,10 @@ ctnhastral/                                     # 共 135 个 Java 文件
 | 星图选点后的传送 | `common/event/CelestialTravelHandler.java` |
 | 组装 / 发射多方块 | `common/machine/multiblock/RocketAssemblyPlatformMachine.java`, `registry/CAMultiblocks.java` |
 | 火箭部件与推力 / 燃料 | `registry/CARocketBlocks.java` |
-| 发射 HUD / 星图界面 / 星球天空 | `client/RocketLaunchHud.java`, `client/gui/screen/CelestialSelectionScreen.java`, `client/render/MoonEffects.java` |
+| 发射 HUD / 星图界面 / 维度天空 | `client/RocketLaunchHud.java`, `client/gui/screen/CelestialSelectionScreen.java`, `client/render/MoonEffects.java` |
+| 地表行星天空（视直径 / 光照 / 立方体贴图） | `client/render/PlanetSkyRenderer.java`（`render(...)`、`apparentDiameter`），贴图 `assets/ctnhastral/textures/environment/planets/` |
+| 原版主世界夜空行星层 | `client/render/OverworldPlanetSky.java`（`RenderLevelStageEvent.Stage.AFTER_SKY`） |
+| 大气罩与太阳圆盘 | `client/render/AtmosphericPlanetEffects.java`（继承 `MoonEffects`，`venus` 开关切换金星 / 火星配色） |
 | 供氧机 | `common/machine/simple/OxygenEnricherMachine.java`, `registry/CAMachines.java` |
 | 材料 / 元素 / tag prefix | `data/{CAMaterials, CAElements, CATagPrefixes, GTMateralAdjust}.java` |
 | 配方 | `data/CARecipes.java`, `registry/{CARecipeTypes, CARecipeConditions, CARecipeModifiers}.java` |
@@ -97,14 +103,14 @@ ctnhastral/                                     # 共 135 个 Java 文件
 | 数据生成 | `common/CommonProxy.gatherData()`（`CAWorldgen.addRegistries(...)` + `Registries.DAMAGE_TYPE`）、`data/{CADamageTypeTagsProvider, tags/CABiomeTagsProvider}.java`, `registry/sound/CASoundDefinitionsProvider.java` |
 | 语言 | `data/lang/{ChineseLangHandler, EnglishLangHandler}.java` |
 | 上游 / 原版补丁 | `mixin/`, `src/main/resources/ctnhastral.mixins.json` |
-| 资源 | `src/main/resources/assets/ctnhastral/`（models, shaders, sounds, textures）、`src/main/resources/assets/gtceu/`（`materials_sets/starsteel`）、`src/main/resources/data/ctnhastral/`（biome, tags）、`src/main/resources/data/minecraft/tags/worldgen/biome/`、`src/generated/resources/` |
+| 资源 | `src/main/resources/assets/ctnhastral/`（models, shaders, sounds, textures）、`src/main/resources/assets/ctnhastral/textures/environment/planets/`（行星立方体贴图 + `CREDITS.txt`）、`src/main/resources/licenses/galacticraft-sky.txt`、`src/main/resources/assets/gtceu/`（`materials_sets/starsteel`）、`src/main/resources/data/ctnhastral/`（biome, tags）、`src/main/resources/data/minecraft/tags/worldgen/biome/`、`src/generated/resources/` |
 
 ## DOMAIN GUIDE ROUTING
 | Source area | Guide | Read before |
 |-------------|-------|-------------|
 | `api/**` | `ctnh-docs/references/CTNH-Astral/api/AGENTS.md` | 新增战利品表构建器或公共 API 面 |
 | `client/**` | `ctnh-docs/references/CTNH-Astral/client/AGENTS.md` | 修改代理启动、火箭 HUD、星图界面、星球天空与着色器 |
-| `common/**` | `ctnh-docs/references/CTNH-Astral/common/AGENTS.md` | 修改机器、火箭与转移、环境 / 氧气系统、医疗条件、方块、网络 |
+| `common/**` | `ctnh-docs/references/CTNH-Astral/common/AGENTS.md` | 修改机器、火箭与转移、环境 / 氧气系统、医疗条件、太空本底辐射、方块、网络 |
 | `data/**` | `ctnh-docs/references/CTNH-Astral/data/AGENTS.md` | 新增材料、元素、tag prefix、配方、环境定义、世界生成、语言 |
 | `mixin/**` | `ctnh-docs/references/CTNH-Astral/mixin/AGENTS.md` | 打补丁到 MC 区块生成 / 网络包处理 |
 | `registry/**` | `ctnh-docs/references/CTNH-Astral/registry/AGENTS.md` | 新增任何注册对象（方块 / 物品 / 机器 / 多方块 / 实体 / 音效 / 配方类型 / 环境类型） |
@@ -121,6 +127,8 @@ ctnhastral/                                     # 共 135 个 Java 文件
 - **月球液体分层**：`NoiseGeneratorSettings` 的 defaultFluid 只描述海平面流体，月球噪声设置的 defaultFluid 为空气；`CAWorldgen.LAVA_LEVELS` 只登记 `MOON` / `MARS` / `ASTRAL_PLANET` / `ORBIT` 四个噪声设置，`CAWorldgen.fluidPicker(...)` 对未登记的设置返回 `null`（不改写 `globalFluidPicker`）。月球卤水由 `MoonSubsurfaceSea` 的地形调色板写入。
 - **Astral 自有流体贴图**：`assets/ctnhastral/textures/block/fluids/`（seawater / moon_enriched_brine / acid / starlight / starmetal）。
 - **静态材料模型**：`assets/gtceu/models/item/materials_sets/starsteel/**` 是该材料图标集的静态模型资源，随 GTCEu 命名空间查找，不是生成物。
+- **行星天空贴图**：`assets/ctnhastral/textures/environment/planets/{earth,moon,mars,venus}.png` 是 128×96 的立方体展开网（4 列 × 3 行，每面 32px），按 `CelestialBody.id()` 路径拼出，仅 `EARTH` / `MOON` / `MARS` / `VENUS` 走该路径，其余天体用 `CelestialDisplay.texture()`。许可为 CC BY 4.0，归属记录在同目录 `CREDITS.txt` 与 `src/main/resources/licenses/galacticraft-sky.txt`，不得改作 CTNH 自有素材再授权。
+- **行星本底辐射方向**：辐射本底是单向的 Astral → CTNH-Lib（`AstralRadiationBackground` 只回答"该位置太空本底多少 Sv/h"）；剂量合成、扣血与全局本底归引擎，Astral 侧不另算一套。
 
 ## ANTI-PATTERNS
 - 假定 `assets/gtceu/**` 下的资源归 Astral 所有；Astral 自有流体贴图在 `assets/ctnhastral/textures/block/fluids/`。
@@ -131,6 +139,10 @@ ctnhastral/                                     # 共 135 个 Java 文件
 - 用字符串 ID + `ForgeRegistries` 查找代替已存在的静态注册对象。
 - 期望 `runData` 产出 GT 配方 JSON 并据此验证配方。
 - 在 `common/**` 内直接注册方块 / 物品 / 机器，绕过 `registry/**`。
+- 绕开 `PlanetSkyRenderer` 另建星球天空绘制路径；行星位置、视直径与光照只在该类里算。
+- 改行星贴图分辨率却不改 `PlanetSkyRenderer.vertex(...)` 的 32px 面内缩与 4 列 × 3 行网格假设。
+- 把 `CelestialBody.radius()` 填成米以外的单位：`apparentDiameter` 以 `radius / 6.371e6` 折算视直径。
+- 在 Astral 侧再算一套辐射伤害或剂量；本底只经 `AstralRadiationBackground` 交给 CTNH-Lib 辐射引擎。
 
 ## COMMANDS
 ```bash
@@ -148,12 +160,15 @@ ctnhastral/                                     # 共 135 个 Java 文件
 - 改动区块生成 / 网络包处理相关的 mixin 钩子。
 - 修改火箭跨维度转移的状态持久化与落点逻辑。
 - 调整环境类型、维度基准或排放生命周期。
+- 修改行星天空渲染、行星贴图或太空本底辐射数值。
 
 ## SOURCE OF TRUTH
 - 注册与生命周期：`CTNHAstral.java`, `CTNHAstralGTAddon.java`, `common/CommonProxy.java`。
 - Forge 元数据与 mixin：`src/main/resources/META-INF/mods.toml`, `src/main/resources/ctnhastral.mixins.json`。
 - 世界生成：`data/worldgen/CAWorldgen.java` 的注册与 `RegistrySetBuilder` 装配，`data/worldgen/WorldgenKeys.java` 的键表。
 - 环境：`common/environment/**` 的模型与 `registry/CAEnvironments.java` 的登记。
+- 行星天空：`client/render/PlanetSkyRenderer.java` 的绘制、`client/ClientProxy.registerDimensionEffects` 的维度效果绑定。
+- 太空本底辐射：`common/medical/AstralRadiationBackground.java` 的 `svPerHour(...)` 与 CTNH-Lib `CTNHRadiation.registerBackground`。
 - 本目录层级文档：`ctnh-docs/references/CTNH-Astral/**`。
 
 ## WORKFLOW

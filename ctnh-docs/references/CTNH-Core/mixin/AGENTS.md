@@ -1,7 +1,7 @@
 # CTNH-CORE MIXIN DOMAIN
 
 ## OVERVIEW
-跨 mod Mixin 补丁（50 个 Java 文件，全部为 `@Mixin` 类）：AECs、Apotheosis、Ars Nouveau、Avaritia、Create、Create Diesel、EIO、EMI、Ecliptic Seasons、FTB Chunks、FTB Essentials、GTCEu、JAVD、Legendary Survival、Minecraft（区块/刷怪/服务器）、ModernFix、Ponder UI、TMRV、Vintage Improvements。
+跨 mod Mixin 补丁（49 个 Java 文件，全部为 `@Mixin` 类）：AECs、Apotheosis、Ars Nouveau、Avaritia、Create、Create Diesel、EIO、EMI、Ecliptic Seasons、FTB Chunks、FTB Essentials、GTCEu、JAVD、Minecraft（区块/刷怪/服务器）、ModernFix、Ponder UI、TMRV、Vintage Improvements。
 
 ## STRUCTURE
 ```text
@@ -23,7 +23,6 @@ mixin/
 |-- gtceu/                     # GTBlocksMixin, ItemMaterialDataMixin
 |   `-- orevein/               # ClientProxyAccessor
 |-- javd/                      # PortalBlockMixin
-|-- legendarysurvival/         # AltitudeModifierMixin
 |-- modernfix/                 # SimpleItemModelViewMixin
 |-- ponder/                    # PonderUIPreviousScreenMixin, PonderUISpeederMixin
 |-- tmrv/                      # RecipeManagerMixin

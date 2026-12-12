@@ -7,11 +7,12 @@
 | Concern | Location |
 |---------|----------|
 | 通用代理 / 事件接线 | `common/CommonProxy.java` |
+| 辐射引擎接线 | `common/CommonProxy#init(FMLJavaModLoadingContext)` → `radiation/CTNHRadiation.init(modEventBus)` |
 | 运行时辅助物品 | `common/MultiblockHelper.java` |
 
 ## CONVENTIONS
-- `CommonProxy(FMLJavaModLoadingContext)` 在构造中：注册到 mod 事件总线 → `MinecraftForge.EVENT_BUS.register(CommonProxy.class)`（`RegisterCommandsEvent` 这类 Forge 总线事件必须挂全局总线）→ `init()`；随后经 GTCEu `GTRegistration.REGISTRATE` 注册物品 `mutiblock_helper`（id 拼写照源码保留）。
-- `CommonProxy.init()` 是空实现；Lib 内不做 `GTProvidersRegistrar` / Jade 初始化。
+- `CommonProxy(FMLJavaModLoadingContext)` 在构造中：注册到 mod 事件总线 → `MinecraftForge.EVENT_BUS.register(CommonProxy.class)`（`RegisterCommandsEvent` 这类 Forge 总线事件必须挂全局总线）→ `init(context)`；随后经 GTCEu `GTRegistration.REGISTRATE` 注册物品 `mutiblock_helper`（id 拼写照源码保留）。
+- `CommonProxy.init(FMLJavaModLoadingContext)` 只做一件事：`CTNHRadiation.init(context.getModEventBus())`——辐射引擎的配置注册、Forge 总线订阅、`PostMaterialEvent` 材料预热与 `FMLLoadCompleteEvent` 注册表冻结都在 `CTNHRadiation.init` 内部完成。Lib 内不做 `GTProvidersRegistrar` / Jade 初始化。
 - `commonSetup(FMLCommonSetupEvent)` 中 `event.enqueueWork(CTNHLibNetworking::init)` 完成网络通道注册。
 - `registerPackFinders(AddPackFindersEvent)` 仅在 `PackType.SERVER_DATA` 下以 `GTPackSource("ctnhlib:filter_data", ..., Pack.Position.TOP, DataFilterPack::new)` 挂载静态过滤包。
 - `registerCommands(RegisterCommandsEvent)` 转调 `CTNHCommands.register(dispatcher, buildContext)`。
@@ -28,6 +29,7 @@
 
 ## READ WHEN
 - 改 Lib 引导顺序、网络初始化、数据包挂载或运行时辅助物品。
+- 调整辐射引擎的初始化时机（`CTNHRadiation.init` 的调用点在这里）。
 
 ## SOURCE OF TRUTH
 - `common/CommonProxy.java` 与 `CTNHLib.java`。
