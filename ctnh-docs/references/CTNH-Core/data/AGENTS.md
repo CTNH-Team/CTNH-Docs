@@ -1,7 +1,7 @@
 # CTNH-CORE DATA DOMAIN
 
 ## OVERVIEW
-`src/generated/resources` 的数据生成源码（147 个 Java 文件）：按 age/chain/域拆分的配方生成器、tags、材料（25 个材料集）与世界生成 provider。
+`src/generated/resources` 的数据生成源码（146 个 Java 文件）：按 age/chain/域拆分的配方生成器、tags、材料（25 个材料集）与世界生成 provider。
 
 ## STRUCTURE
 ```text
@@ -29,7 +29,7 @@ data/
     |-- migrated/                 # AE2ScriptRecipe, AvaritiaScriptRecipes, BioScriptRecipes, GtceuScriptRecipes
     |-- modmodify/                # EIORecipes
     |   `-- omnicells/            # QuantumOmniRecipes
-    |-- multiblock/               # 11：AcceleratorRecipes, AstronomicalObservatoryRecipes, NaquadahReactorRecipes ...
+    |-- multiblock/               # 10：AcceleratorRecipes, AstronomicalObservatoryRecipes, NaquadahReactorRecipes ...
     |-- utils/                    # ComputationModifier, KeepIngredientRecipeHelper, NuclearComposition
     `-- wood/                     # WoodMachineRecipes, WoodTypeEntries, WoodTypeEntry
 ```

@@ -1,21 +1,20 @@
 # CTNH-CORE REGISTRY DOMAIN
 
 ## OVERVIEW
-Core 的 Registrate 注册面（49 个 Java 文件：根包 27 + 子包 22）：物品、方块、方块实体、创造栏、tags、模型、配方类型/修饰符/条件、GTCEu 机器与多方块、材料、矿石、流体矿脉、世界生成层与音效。GT/GCYM 机器的定义改写与精准装配线装在 `GTMachineModify`。
+Core 的 Registrate 注册面（48 个 Java 文件：根包 26 + 子包 22）：物品、方块、方块实体、创造栏、tags、模型、配方类型/修饰符/条件、GTCEu 机器与多方块、材料、矿石、流体矿脉、世界生成层与音效。GT/GCYM 机器的定义改写与精准装配线装在 `GTMachineModify`。
 
 ## STRUCTURE
 ```
 registry/
 |-- CTNHRegistrate.java        # registrate 根（extends CNRegistrate）
 |-- CTNHRegistration.java      # 注册入口（abstract，提供 REGISTRATE 单例）
-|-- CTNHItems.java / CTNHBlocks.java / CTNHBlockEntities.java
+|-- CTNHItems.java / CTNHBlocks.java / CTNHBlockEntities.java / CTNHMultiblockMachines.java
 |-- CTNHCreativeModeTabs.java / CTNHTags.java / CTNHModels.java / CTNHModelLayers.java / CTNHRenders.java
 |-- CTNHRecipeTypes.java / CTNHRecipeModifiers.java / CTNHRecipeConditions.java / CTNHRecipeCategories.java / CTNHRecipes.java
 |-- CTNHChanceLogic.java / CTNHGuiTextures.java
 |-- CTNHDamageTypes.java / CTNHDimensionMarkers.java / CTNHWorlds.java
 |-- CTNHElements.java / CTNHMaterialFlags.java (注册层)
 |-- CTNHFluidVeins.java / CTNHOres.java / CTNHTagPrefixes.java / CTNHWorldgenLayers.java
-|-- CTNHTemperatureModifierRegister.java
 |-- adventure/                 # CTNHEnchantments
 |-- jade/                      # CTNHJadePlugin（Jade 注册已整体注释停用，见 api 域文档）
 |-- machines/                  # CTNHMachines, GTMachineModify（LARGE_ASSEMBLER -> MultiblockComputationMachine + PRECISION_ASSEMBLY_RECIPES）
@@ -38,6 +37,7 @@ registry/
 | 配方驱动多方块基类 | `registry/machines/multiblock/*.java` 的 `REGISTRATE.multiblock(name, factory)`：factory 为 `RecipeElectricMultiblockMachine` 或其子类（如 `FactoryMachine`, `BioMachine` 等自定义机器直接注册；无自定义行为时用 `RecipeElectricMultiblockMachine::new`）；线圈机 `CoilWorkableElectricMultiblockMachine::new`；类型判断在 `registry/CTNHRecipeModifiers.java#ebfOverclock()` |
 | 材料/世界生成 | `registry/material/CTNHMaterials.java`, `registry/material/GTMaterialAddon.java`, `registry/CTNHTagPrefixes.java`, `registry/CTNHOres.java`, `registry/CTNHFluidVeins.java`, `registry/CTNHWorldgenLayers.java` |
 | 配方类型/修饰符/条件 | `registry/CTNHRecipeTypes.java`, `registry/CTNHRecipeModifiers.java`, `registry/CTNHRecipeConditions.java`, `registry/CTNHRecipeCategories.java` |
+| 发酵罐 | `registry/machines/CTNHMachines.java` 的 `FERMENTATION_INPUT`/`FERMENTATION_OUTPUT`（`fermentation_input`/`fermentation_output`，MV，`FermentationInputPartMachine`/`FermentationOutputPartMachine`，能力 `CTNHPartAbility.FERMENTATION_INPUT`/`FERMENTATION_OUTPUT`）；`MultiblocksA.FERMENTING_TANK`/`LARGE_FERMENTING_TANK`（`CTNHRecipeTypes.FERMENTING`，`FermentingTankMachine::recipeModifier` + `GTRecipeModifiers::ebfOverclock`） |
 | 附魔 | `registry/adventure/CTNHEnchantments.java` |
 | Jade（停用） | `registry/jade/CTNHJadePlugin.java` —— `init()` 全体注释，当前不注册任何 provider |
 | 音效 | `registry/sound/CTNHSoundEvents.java` |
@@ -46,14 +46,15 @@ registry/
 - 注册类统一 `CTNH` 前缀。
 - **中文名在注册处声明**（本域最重要的写法）：
   - 纯方块在 `CTNHBlocks` 注册时传入 `cnName`：`createCoilBlock(ICoilType, cnName)`、`createFireboxCasing(BoilerFireboxType, cnName)`、`createTurbineRotorBlock(name, R, G, B, A, cnName)`、`createRotateCasing(name, map, cnName)`（`(name, map)` 形参等价于 `cnName = null`，不声明中文名），内部统一 `.cnlang(cnName)`。
-  - 普通多方块在 registrate 链上直接 `.cnLangValue("中文名")`（如 `GTNNMultiblocks.CHEMICAL_PLANT` = `"埃克森美孚化工厂"`、`MultiblocksA` 的 `"地暖"`/`"屠宰场"`/`"焦化塔"`、`Mechanical` 的五个机械厂）。
+  - 普通多方块在 registrate 链上直接 `.cnLangValue("中文名")`（如 `GTNNMultiblocks.CHEMICAL_PLANT` = `"埃克森美孚化工厂"`、`MultiblocksA` 的 `"屠宰场"`/`"焦化塔"`/`"发酵罐"`/`"大型发酵罐"`、`Mechanical` 的五个机械厂）。
   - 工厂方法同样要求 `cnName` 形参：`WindPowerArrayRegister.register(name, tier, casing, frame, renderCasing, cnName)`、`MultiblocksA.registerPhotovoltaicPowerStation(tier, basicRate, photovoltaicBlock, cnName)`、`utils/CTNHMachineUtils.registerLargeCombustionEngine(..., cnName)`。
   - 分级机器走 `utils/CTNHMachineUtils.registerTieredMachines(name, cnname, factory, builder, tiers...)`，内部 `.cnLangValue(VNF[tier] + cnname)`。
   - `CTNHMachines` 中 50 个分级机器/仓室用 `@Key("block.ctnhcore.*")` + `@CN` + `Lang` 字段逐级声明中文名（无公式）；不要以它们为模板新增内容。
   - lang 键名与玩家可见文案保持不变；方块的 `cnlang`/`cnLangValue` 只影响生成的中文 lang 条目。
 - 大型多方块注册文件使用 `spotless:off/on`；保留该局部格式化边界。
 - **版权尾行**：`CTNHRegistrate` 构造为 `super(CTNHCore.MODID, new CTNHCopyright(""))` —— 空后缀表示品牌行只含 `CTNH`（文案键 `ctnhlib.tooltip.added_by`）。`CTNHMultiblockMachineBuilder#register()` 给每台经 `REGISTRATE.multiblock(...)` 注册的多方块在 tooltip 末尾追加分隔线与 `CNRegistrate.copyrightTooltip()`；要换自定义尾行用 `.addUnderTooltip("<lang key>")`（该键替换版权行）。版权行由构建器统一挂载，注册链上不要重复添加。
-- **`MultiblocksA.FERMENTING_TANK` 图案**：空格位为 `Predicates.any()`、中轴 `O` 位为 `Predicates.air()`；内腔允许放方块，中轴保持通气。空格位保持 `Predicates.any()`，不要把内腔整体限制为空气。
+- **`MultiblocksA.FERMENTING_TANK` 图案**：空格位为 `Predicates.any()`、中轴 `O` 位为 `Predicates.air()`；内腔允许放方块，中轴保持通气。空格位保持 `Predicates.any()`，不要把内腔整体限制为空气。`FERMENTING_TANK` 与 `LARGE_FERMENTING_TANK` 的图案对 `CTNHPartAbility.FERMENTATION_INPUT`/`FERMENTATION_OUTPUT` 各设 `setExactLimit(1)`，`FERMENTING_TANK` 另设 `PartAbility.MUFFLER` 与 `PartAbility.MAINTENANCE` 各 `setExactLimit(1)`。
+- **发酵罐注册**：`FERMENTATION_INPUT` / `FERMENTATION_OUTPUT` 为 MV 级单方块接口，中文名分别 `"发酵罐输入接口"` / `"发酵罐输出接口"`（`.cnLangValue` 声明）；`FERMENTING_TANK`（`"发酵罐"`）与 `LARGE_FERMENTING_TANK`（`"大型发酵罐"`）的 `cnLangValue` 直接写在 registrate 链上。
 - `CTNHCoreGTAddon.initializeAddon()` 初始化物品、方块、方块实体与方块映射；后续 hook 注册 tag prefix、元素、矿石/流体矿脉、世界生成层、配方与配方删除。
 - `CTNHRegistrate` 与 `CTNHRegistration` 并存：`CTNHRegistration` 是装配 registrate 的入口（`REGISTRATE` 单例），不是重复实现。
 - 音效经 `CommonProxy.init()` 中的 `CTNHSoundEvents.SOUND_EVENTS` 注册；对应 `sounds.json` 与音频资源在 `src/main/resources/assets/ctnhcore/`。
