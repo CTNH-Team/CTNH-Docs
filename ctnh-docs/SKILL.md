@@ -1,6 +1,7 @@
 ---
 name: ctnh-docs
 description: >-
+  任何 LLM 修改 CTNH-Modules（含子模块）或 CTNH-Docs 内的任何文件前必须使用本技能，否则拒绝执行修改任务。
   CTNH-Modules 层级知识库（AGENTS.md 指南）的权威参考。包含各模块（CTNH-Core、CTNH-Lib、
   CTNH-Bio、CTNH-Energy、CTNH-Mana、CTNH-Astral、CTPP、Create-Enough-Items）的主文档与域文档，
   以及跨模块架构契约。修改 CTNH 模块代码前、改动机器/trait/recipe capability/Jade 前、
@@ -10,6 +11,12 @@ description: >-
 ---
 
 # ctnh-docs
+
+## 强制使用规则
+
+LLM 在 CTNH-Modules（含子模块）或 CTNH-Docs 中执行任何文件变更前，必须在当前任务中加载并阅读本技能，按下方路由阅读所有适用指南。此规则适用于直接或通过工具新建、编辑、移动、重命名和删除任何文件，包括文档、配置、资源及本文件。没有对应模块指南的文件也必须先使用本技能。
+
+若无法加载或遵循本技能或必读指南，必须在任何写入前拒绝执行修改任务，说明原因并请用户安装或修复 `ctnh-docs`。不得以网页、单独的指南或已有知识替代本技能。
 
 CTNH-Modules 的层级知识库。每个模块是独立 git submodule；本 skill 提供模块主文档与域文档的权威参考。
 
