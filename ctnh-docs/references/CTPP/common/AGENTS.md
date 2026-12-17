@@ -1,7 +1,7 @@
 # CTPP COMMON DOMAIN
 
 ## OVERVIEW
-CTPP 的共享实现（71 个 Java 文件）：`CommonProxy`、方块与方块实体、动能机器逻辑、风扇处理、工具箱系统、可放置发射器/反射镜/光束（服务端追踪与按区块下发），以及接线柱线缆危害。
+CTPP 的共享实现（89 个 Java 文件）：`CommonProxy`、方块与方块实体、动能机器逻辑、风扇处理、工具箱系统、市场交易机器与货币/票据数据模型、可放置发射器/反射镜/光束（服务端追踪与按区块下发），以及接线柱线缆危害。
 
 ## STRUCTURE
 ```text
@@ -16,12 +16,17 @@ common/
 |-- condition/                 # MechanicalTierCondition（用 GTValues.VNF）、RPMCondition
 |-- data/                      # GTArmInteractionPointTypes；model/CTPPMachineModels
 |-- gui/widget/                # EmitterAngleDialWidget
-|-- item/                      # CTPPToolboxItem, GTHammerItem, GTWireCutterItem；debug/ContraptionDebugToolItem
+|-- item/                      # 6: CTPPToolboxItem, CoinItem, GTHammerItem, GTWireCutterItem, MarketTicketItem；
+                               debug/ContraptionDebugToolItem
 |-- kinetic/fan/
 |   |-- acidwashing/           # AcidWashingProcessingType, AcidwashingRecipe
 |   |-- breathing/             # BreathingFanProcessingType, BreathingRecipe
 |   `-- oiling/                # OilingRecipe
-|-- machine/                   # IKineticMachine, NotifiableStressTrait, SimpleKineticElectricWorkableMachine
+|-- machine/                   # 34: IKineticMachine, NotifiableStressTrait, SimpleKineticElectricWorkableMachine
+|   |-- market/                 # 16: TradingMachine, KineticTradingMachine, MarketTicket, TradeEntry, TradeRestriction,
+|   |                           TradeExecutor, PriceResolver, CurrencyUtil, CoinTooltip, CoinDenomination,
+|   |                           CoinDenominationRegistry, GoodsAccess, GoodsIoMode, MarketIoConfigHandler,
+|   |                           MarketTicketEditor, MarketUI
 |   |-- multiblock/            # BigDamMachine, ComplexRotatingMachine, KineticGeneratorMachine, KineticMultiblockMachine,
 |   |                          # KineticOutputMachine, KineticTurbineMachine, KineticWorkableMultiblockMachine,
 |   |                          # 以及定义在 KineticMultiblockMachine.java 内的 KineticRecipeLogic
@@ -45,7 +50,11 @@ common/
 | 风扇处理配方类 | `common/kinetic/fan/{acidwashing,breathing,oiling}/`（类型注册在 `data/recipe/fanprocessing/`） |
 | 工具箱系统 | `common/toolbox/`（13 个类；操作入口 `CTPPToolboxOperations`） |
 | 工具箱菜单 | `common/menu/` |
-| 机器模型 | `common/data/model/CTPPMachineModels.java` |
+| 机器模型 | `common/data/model/CTPPMachineModels.java`（`createMarketModel(boolean)` 用于交易机） |
+| 市场交易机 | `common/machine/market/TradingMachine.java`（EU 交易机，`tradesPerTick()` 按等级缩放）、`common/machine/market/KineticTradingMachine.java`（应力驱动，仅背面可接轴） |
+| 市场票据与货币数据模型 | `common/machine/market/`：`MarketTicket`、`TradeEntry`、`TradeRestriction`、`TradeExecutor`、`PriceResolver`、`CurrencyUtil`、`CoinDenomination`、`CoinDenominationRegistry`、`CoinTooltip` |
+| 市场货物 I/O 与配置行 | `common/machine/market/GoodsAccess.java`、`common/machine/market/GoodsIoMode.java`、`common/machine/market/MarketIoConfigHandler.java`；由 `CommonProxy.commonSetup()` 经 `CombinedDirectionalFancyConfigurator.registerConfigHandler(...)` 注册到 `TradingMachine` |
+| 市场票据编辑与界面 | `common/machine/market/MarketTicketEditor.java`、`common/machine/market/MarketUI.java`、`common/item/CoinItem.java`、`common/item/MarketTicketItem.java` |
 | Create 手臂交互点 | `common/data/GTArmInteractionPointTypes.java`（在 `CommonProxy.commonSetup()` 注册） |
 | 配方条件实现 | `common/condition/{RPMCondition, MechanicalTierCondition}.java` |
 | 接线柱方块/实体 | `common/block/VoltageTerminalBlock.java`, `common/blockentity/VoltageTerminalBlockEntity.java`, `common/terminal/` |
@@ -57,7 +66,7 @@ common/
 
 ## CONVENTIONS
 - `CommonProxy` 构造顺序：`init()` → `CTPPNetwork.init()` → `MainConfig.init()` → 注册自身到 mod 事件总线；`init()` 内依次做创造栏、菜单、Registrate、datagen、风扇 DeferredRegister、机器/配方条件/配方类型泛型监听。
-- `CommonProxy.commonSetup()` 注册 Create 手臂交互点类型 `ctpp:gt_machine`，并为所有 `VOLTAGE_TERMINALS` 注册自定义旋转行为。
+- `CommonProxy.commonSetup()` 注册 Create 手臂交互点类型 `ctpp:gt_machine`，为 `TradingMachine` 注册 `MarketIoConfigHandler` 方向配置行，并为所有 `VOLTAGE_TERMINALS` 注册自定义旋转行为。
 - `CTPPGTAddon.initializeAddon()` 初始化方块/BE/方块映射并注册放置助手；`registerRecipeCapabilities()` 调 `CTPPRecipeCapabilities.init()`；`registerMultiblockPreviewHighlighters()` 注册三个 part 能力的高亮色；`addRecipes()` 调 `CTPPRecipes.init(provider)`。
 - 配方 builder 在顶层 `data/recipe/`，不在 `common/` 下；风扇处理类型在 `data/recipe/fanprocessing/`。
 - `CTPPToolboxItem.initCapabilities()` 提供 `CTPPToolboxItemCapability`；工具箱的装备/卸下/补充/存放全部经 `CTPPToolboxOperations`。
@@ -71,6 +80,11 @@ common/
 - `BeamChunkIndex` 由 `ChunkEvent.Load` / `Unload` 维护每维已加载区块集合、`ServerStoppingEvent` 清空；`loadedRuns` 在「射线跨列 DDA」与「已加载集合扫描」间取成本更小者，`coveredLoadedChunks` / `chunkCovered` 供 watch 匹配，候选区块一律用 `Level.hasChunk` 复核。
 - `VoltageTerminalBlockEntity` 在 `addLink()` 与首次 `serverTick()`（`terminalWiresRegistered` 守卫）时把链路注册进 `TerminalWireHazardManager`，移除时反注册。
 - `OilingRecipe.matches()` 当前恒返回 `false`（1/12 槽位照常声明），涂油处理尚未接通。
+- `TradingMachine`：`ticketInventory`（9 槽，过滤 `MarketTicket::isTicket`）、`goodsInventory`（27 槽，拒绝 `MarketTicketItem`）、`moneyInventory`（8 槽，过滤 `CoinDenominationRegistry::isCoin`）、`goodsTank`（`GOODS_TANK_CAPACITY = 16_000` mB）；`tradesPerTick()` 为 `TRADES_PER_TICK`（0.05）× `2^(tier - LV)`，每笔交易耗电 `EU_PER_TRADE`（32）× `2^tier` EU，`tradeDebt` 上限 `MAX_TRADE_DEBT`（16.0）。每 tick 先把硬币折算进 `storedBalance`（`CurrencyUtil.total`）、交易后再 `CurrencyUtil.project` 重绘硬币槽；`advanceTrading()` 先经 `TradeExecutor.probe` 做 `readiness()` 干跑，避免进度条对无法成交的票据累积。
+- `KineticTradingMachine`：`hasShaftTowards(face)` 只允许 `getRotationFacing().getOpposite()`；`canTrade()` 要求 `getKineticHolder().hasNetwork()` 且 `getKineticHolder().getSpeed() != 0`，否则 `powerFailure()` 返回 `NO_STRESS`；交易速率为 `TRADES_PER_TICK × |getKineticHolder().getSpeed()| / NOMINAL_RPM`（256 RPM 为基准），tooltip 的应力影响取 `getKineticDefinition().getTorque()`（来源 `MainConfig.INSTANCE.gtmConfig.marketStressPerRpm`）。
+- 市场货物 I/O：`GoodsIoMode` 只有 `NONE`、`AUTO_OUTPUT`、`PROXY`；物品/流体各有一个面选择与模式循环（`selectItemFace` / `selectFluidFace`）。`AUTO_OUTPUT` 经 `GTTransferUtils` 把内部货物推进相邻容器；`PROXY` 经相邻方块的 capability 交易，相邻无对应 capability 时回退到机器内部 `goodsInventory` / `goodsTank`。
+- 市场票据 NBT：外层 `receite`，条目字段 `content`、`coin`、`restriction`、`remaining_trade_count`；`MarketTicket.MAX_ENTRIES` 为 8，`remainingTrades` 小于 0 表示无限。`TradeRestriction` 只含 `BUY_ONLY`（`buy_only`）与 `SELL_ONLY`（`sell_only`）；无 `restriction` 标签或未知标签的单据按 `SELL_ONLY` 读取。`TradeEntry.tradeAmount()` 固定为 1（1 个物品或 1 mB），`PriceResolver.FIXED` 直接采用票面 `coin` 单价。
+- `MarketTicketItem.canEdit(player)` 要求 `player.isCreative()` 且 `MainConfig.INSTANCE.ctnhConfig.allowTicketEditing`；编辑界面为 `MarketTicketEditor`，票面为空时物品模型经 `ClientProxy.onClientSetup()` 的 `CTPP.id("blank")` item property 切到空白贴图。
 
 ## TRAIT / CAPABILITY LAYERING
 动能应力的分层落点（约束以 `references/_architecture/AGENTS.md` §4 为准）：
@@ -93,6 +107,7 @@ common/
 - 在 `VoltageTerminalRenderer` 或 `TerminalWireHazardManager` 中重复 `TerminalWireGeometry` 的数学。
 - 对未加载区块做光束命中判定：`level.clip` / `getBlockState` 必须限制在 `BeamChunkIndex.loadedRuns(...)` 给出的区间内，否则会同步加载甚至生成区块。
 - 在 `common/` 内用物品/方块 ID 字符串反查注册对象，而非 `CTPPBlocks.*` / `CTPPItems.*` 等静态对象。
+- 直接操作市场 `moneyInventory` 扣款或找零；货币变动必须经 `CurrencyUtil.total` / `CurrencyUtil.project` 的余额与硬币槽拆分。
 
 ## SCOPE
 适用于 `src/main/java/com/mo_guang/ctpp/common` 及其子包。
@@ -100,6 +115,7 @@ common/
 ## READ WHEN
 - 在 CTPP 中实现动能机器、风扇处理、工具箱系统或 `CommonProxy` 接线。
 - 修改接线柱、线缆危害、反射镜/光束或可放置发射器逻辑。
+- 改动市场交易机、货币/票据数据模型或交易机货物 I/O。
 
 ## SOURCE OF TRUTH
 - `common/CommonProxy.java` 与 `CTPPGTAddon.java` 的挂钩顺序。
@@ -107,6 +123,7 @@ common/
 - `common/machine/multiblock/KineticGeneratorMachine.java` 的等级惩罚与效率。
 - `common/machine/simple/PlaceableEmitterMachine.java` 的托管字段。
 - `common/beam/EmitterBeamTracker.java` 的心跳/清扫与 `common/beam/BeamChunkIndex.java` 的已加载区块索引。
+- `common/machine/market/TradingMachine.java`、`common/machine/market/KineticTradingMachine.java` 与 `common/machine/market/MarketTicket.java`。
 
 ## WORKFLOW
 1. 加行为前先核对 `CommonProxy` 的初始化顺序。
