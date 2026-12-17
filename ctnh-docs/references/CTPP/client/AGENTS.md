@@ -1,15 +1,15 @@
 # CTPP CLIENT DOMAIN
 
 ## OVERVIEW
-CTPP 的客户端侧（34 个 Java 文件）：`ClientProxy`、Ponder 插件/场景/标签、方块与实体渲染器、发射器光束渲染、工具箱 UI、接线柱选线，以及顶层 Visual 类。
+CTPP 的客户端侧（37 个 Java 文件）：`ClientProxy`、Ponder 插件/场景/标签、方块与实体渲染器、发射器光束渲染、工具箱 UI、接线柱选线、市场 GUI 控件（槽位/储罐/贴图查找），以及顶层 Visual 类。
 
 ## STRUCTURE
 ```text
 client/
 |-- ClientProxy.java, CTPPPartialModels.java
 |-- CarbonBrushesRenderer.java, CarbonBrushesVisual.java, GeneratorCoilRenderer.java, GeneratorCoilVisual.java
-|-- KineticMachineBlockEntityRenderer.java, MagnetTooltipHandler.java, SplitShaftVisual.java
-|-- TerminalWireTooltipHandler.java
+|-- KineticMachineBlockEntityRenderer.java, MagnetTooltipHandler.java, MarketOverlaySprites.java
+|-- MarketSlotWidget.java, MarketTankWidget.java, SplitShaftVisual.java, TerminalWireTooltipHandler.java
 |-- ponder/                    # CTPPPonderPlugin, CTPPPonderSceneBuilder, CTPPPonderScenes, CTPPPonderTags
 |   |-- electric/              # CarbonBrushes
 |   `-- kinetic/               # BigDam（bigdam/common：Common + Work）, KineticGenerator, KineticHatch, SmashingFactory, WindmillControlCenter
@@ -33,6 +33,9 @@ client/
 | 渲染器 | `client/renderer/`（7 个：工具箱、线剪、接线柱、发射器光束，以及两套 RenderType 常量） |
 | 发射器光束渲染 | `client/renderer/EmitterBeamRenderer.java`（`BEAMS` / `BEAM_DIMS` 缓存、`setBeam` / `removeBeam` 由 `SetEmitterBeamPacket` / `DelEmitterBeamPacket` 经 `DistExecutor` 调用）、`client/renderer/CTPPBeamRenderTypes.java`（`beamBody()` 半透明 `NO_CULL` 类型） |
 | 顶层 Visual / 渲染 | `client/{CarbonBrushesRenderer, CarbonBrushesVisual, GeneratorCoilRenderer, GeneratorCoilVisual, SplitShaftVisual}` |
+| 转轴可见端 | `client/SplitShaftVisual.java`（按 `IKineticMachine.hasShaftTowards(dir)` 设置每个轴端半轴的可见性；单侧接轴机器只显示被允许的一端） |
+| 市场 GUI 控件 | `client/MarketSlotWidget.java`（按谓词过滤 shift-click 目标）、`client/MarketTankWidget.java`（右下角绘制流体量）、`client/MarketOverlaySprites.java`（GT 图集纹理查找） |
+| 市场机器客户端注册 | `client/ClientProxy.java`（`CTPPMachines.KINETIC_MARKET` 的 `BlockStressValues.IMPACTS` 应力注册与 `TooltipModifier.REGISTRY` 的 `KineticStats`；`CTPPMarketItems.MARKET_TICKET` 的 `CTPP.id("blank")` item property） |
 | 方块实体渲染 | `client/KineticMachineBlockEntityRenderer.java` |
 | 工具箱 UI | `client/toolbox/`（5 个类：客户端状态、按键、叠加层、轮盘界面、主界面） |
 | 接线柱客户端选线 | `client/terminal/{TerminalClientSelection, TerminalClientSelectionEvents}.java` |
@@ -63,15 +66,20 @@ storyboard 位于 `src/main/resources/assets/ctpp/ponder/<scene>/common.nbt`；`
 - Ponder 场景经 `CTNHPonderLang.init(new CTPPPonderPlugin())` 在 `CommonProxy.gatherData()` 的 `includeClient()` 分支做 lang 提取。
 - 思索对象的物品成员经 tag 取：`CTNHPonderItemTags.forItemTags(helper, anchor, tags)` 在 `GTCEu.isDataGen()` 时用 lang datagen 锚点（`CTPPMachines.KINETIC_INPUT_BOX[GTValues.HV]`）注册，运行时组件取 `ItemTags.KINETIC_INPUT_HATCHES` / `KINETIC_OUTPUT_HATCHES` 的客户端同步成员；客户端收到 tag 包（`TagsUpdatedEvent` 的 `CLIENT_PACKET_RECEIVED`）或登出后 `CTNHPonderItemTags` 重算成员并 `PonderIndex.reload()`。
 - `PonderTagItemGroups.addItemTagGroup(helper, KineticHatch, tag)` 把 tag 成员并入思索标签 `KineticHatch`，在标签页把同组成员折叠为一个条目、以变体切换；场景绑定由 `CTPPPonderScenes` 独立完成。
-- 方块实体渲染注册在 `registry/CTPPBlockEntities.java` 的对应条目上，不在 `client/` 内自行注册。
+- 方块实体渲染器由 `ClientProxy.onClientSetup()`（`GENERATOR_COIL`、`TOOLBOX`、`VOLTAGE_TERMINAL`）与 `common/blockentity/KineticMachineBlockEntity.onBlockEntityRegister()`（动能机器）注册；`registry/CTPPBlockEntities.java` 只登记方块实体类型与有效方块。
 - 接线柱线缆几何必须调用 `api/terminal/TerminalWireGeometry`，渲染器内不重复实现。
 - `EmitterBeamRenderer` 只渲染服务端下发的光束：`BEAMS`（`id → EmitterBeam`）与 `BEAM_DIMS`（`id → 维度`）两份缓存由 `setBeam` / `removeBeam` 维护，逐帧按维度过滤；`ClientPlayerNetworkEvent.LoggingOut`（`onLogout`）清空两份缓存，防止上一条会话的光束漏进新世界（进入世界后服务端会在 chunk watch 时补发）。
 - 光束绘制挂在 `RenderLevelStageEvent` 的 `Stage.AFTER_TRANSLUCENT_BLOCKS`：第一遍用 `CTPPBeamRenderTypes.beamBody()` 画半透明彩色本体（普通 alpha 混合保住暗色等级色），第二遍用 `RenderType.lightning()` 画更细的附加发光核心。半径按 `BASE_RADIUS + RADIUS_PER_AMP × min(amps, PlaceableEmitterMachine.MAX_CONSUMPTION)` 计算，颜色按沿途电压衰减分带，每个内部顶点按一次镜面反射计入 `PlaceableEmitterMachine.bouncePenaltyBlocks(tier)`。
+- `SplitShaftVisual` 为旋转轴两端各建一个半轴实例，`hasShaft` 通过 `IKineticMachine.hasShaftTowards(dir)` 判定并用 `setVisible(...)` 控制；`KineticMachineBlockEntity.onBlockEntityRegister(BlockEntityType)` 在客户端注册 `SplitShaftVisual` 与 `KineticMachineBlockEntityRenderer`。
+- `MarketOverlaySprites` 只从 GT 图集查找市场叠加纹理：`pipe()` 取 `overlay_pipe`，`itemOutput(proxy)` / `fluidOutput(proxy)` 在代理时取动态输出贴图、否则取静态输出贴图。
+- `MarketSlotWidget.canMergeSlot` 仅在 `shiftClickFilter` 通过时允许合并；`MarketTankWidget` 关闭 `showAmountOverlay` 并在右下角按 `TextFormattingUtil.formatLongToCompactStringBuckets(amount, 3) + "B"` 绘制流体量。
+- `ClientProxy.onClientSetup()` 注册 `CTPPMarketItems.MARKET_TICKET` 的 `CTPP.id("blank")` item property：`MarketTicket.getEntries(stack).isEmpty()` 为真时返回 `1.0f`，否则 `0.0f`。
 
 ## ANTI-PATTERNS
 - 把渲染逻辑写进机器实现类。
 - 在客户端渲染器中重算线缆下垂/半径，而非调用 `TerminalWireGeometry`。
 - 在 `client/` 中直接引用 `common/` 的服务端专用入口（`CommonProxy`、`CTPPRegistration`）。
+- 在 `SplitShaftVisual` 中忽略 `hasShaftTowards(dir)` 而让两端半轴始终可见。
 
 ## SCOPE
 适用于 `src/main/java/com/mo_guang/ctpp/client` 及其子包。
@@ -79,11 +87,13 @@ storyboard 位于 `src/main/resources/assets/ctpp/ponder/<scene>/common.nbt`；`
 ## READ WHEN
 - 改动 CTPP 的 Ponder 场景、标签、渲染器、tooltip 或工具箱 UI。
 - 改动接线柱客户端的选线与预览。
+- 改动市场 GUI 控件、货物模式叠加或交易机客户端注册。
 
 ## SOURCE OF TRUTH
 - `client/ponder/` 各类与其注册站点（`CTPPPonderPlugin`）。
-- `client/renderer/` 各类与 `registry/CTPPBlockEntities.java` 中的渲染器绑定。
+- `client/ClientProxy.java` 与 `common/blockentity/KineticMachineBlockEntity.java` 中的渲染器/Visual 注册。
+- `client/MarketOverlaySprites.java`、`client/MarketSlotWidget.java`、`client/MarketTankWidget.java` 与 `client/SplitShaftVisual.java`。
 
 ## WORKFLOW
-1. 先确认 Ponder / 渲染器的注册连线（`CTPPPonderPlugin`、方块实体注册）。
+1. 先确认 Ponder / 渲染器的注册连线（`CTPPPonderPlugin`、`ClientProxy.onClientSetup()`、`KineticMachineBlockEntity.onBlockEntityRegister()`）。
 2. 跑 `:modules:CTPP:build`；有条件时进游戏验证观感与交互。
