@@ -39,7 +39,7 @@ entities   : list<compound>          nbt: 实体完整 NBT、blockPos: int[3]
 实测佐证：`coke_oven`（机械）、`meadow`（动力）、`bigdam`（机械）、`kinetic_hatch`（机械）
 = 安山机壳；`neutron_activator`、`carbonbrushes`、`windmill_control_center`（电力）
 = 列车机壳。少数机械动力交互场景用 `create:brass_casing`（如 `smashing_factory`），
-属于既有先例，新场景按时代选上面两种。
+属于既有先例。魔力主题另按下方系列选材。
 
 尺寸：**地板 = 结构水平外接矩形每边各外扩 1 格**，即每个水平轴 +2。
 
@@ -51,6 +51,30 @@ entities   : list<compound>          nbt: 实体完整 NBT、blockPos: int[3]
 成品 `size = [5, 5, 5]`，结构占 `x1..3 / y1..4 / z1..3`，四周各留 1 格地板。
 
 地板必须铺满整个 `size` 的水平面（无空洞），否则 Ponder 基座会缺块。
+
+<a id="mana-floor"></a>
+### 魔力主题（CTNH-Mana）
+
+新魔力场景没有既定系列时，蓝图写 `"age": "mana"`，省略 `floor`。以 `element_ritual/flower_box`（5×5）、
+`relay`（7×7）、`altar`（9×9）的 y=0 为准，按最终地板尺寸铺一圈边框：
+
+```text
+ABCBA   A = botania:livingrock_bricks（内部和四角）
+BAAAB   B = botania:framed_livingwood（其余边框）
+CAAAC   C = botania:pattern_framed_livingwood（每边中点，不在角上）
+BAAAB
+ABCBA
+```
+
+优先用奇数边长。矩形按两轴分别取中点；偶数边长时脚本对称铺中间两格，这是对现有奇数样例的扩展。
+`--check` 只检查几何等通用约束，核对拼花要按坐标看 y=0，不能只数材料。
+
+同系列续作优先保留原样，不要给整个模块统一换地板：
+
+- `mysticspire/scene1..3`：16×16 纯色，写 `"floor": "ctnhmana:unfading_garden_casing"`。
+- `ritual_diviner/common`：17×17 血魔法地牢拼花。四角为 `bloodmagic:dungeon_tile`，边柱 `dungeon_pillar_center` 沿边设 `axis=x/z`，中央血石砖连接四条三格宽的异材质道路，四区各有 2×2 装饰。沿用原 NBT 时保留 `dungeon_alternator` 的 `active` 状态；单色 `floor` 无法复刻。
+- `blaze/common`、`terra_plate/common` 用 `mechanical`，`industrial_altar/common` 用 `electric`。
+- `rune_rituals/common` 注册已注释：花纹活木在四角，内部混苔活石砖、中心磨制活石，不作为默认模板。
 
 ## 3. 机器摆放
 
@@ -191,7 +215,7 @@ gzip mtime 归零，同一份蓝图重复生成字节一致。
 | 字段 | 必填 | 说明 |
 |------|------|------|
 | `output` | 建议 | 目标 `.nbt` 路径，相对仓库根 |
-| `age` | 是（或给 `floor`） | `mechanical` / `electric`，决定地板方块 |
+| `age` | 是（或给 `floor`） | `mechanical` / `electric` / `mana`，决定地板样式 |
 | `floor` | 否 | 直接指定地板方块 id，覆盖 `age` |
 | `floor_padding` | 否 | 每边外扩格数，默认 1 |
 | `data_version` | 否 | 默认 3465 |

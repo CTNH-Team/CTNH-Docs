@@ -5,7 +5,7 @@
 ## 新建场景
 
 - [ ] storyboard 由蓝图 + `scripts/build_storyboard_nbt.py` 生成，没有手工拼二进制
-- [ ] y=0 铺满地板，材质按时代选（`create:andesite_casing` / `create:railway_casing`）
+- [ ] y=0 铺满地板；机械用安山机壳，电力用列车机壳，魔力按[系列样式](storyboard-nbt.md#mana-floor)核对四角、边框和中点
 - [ ] 地板尺寸 = 结构水平外接矩形每边外扩 1 格（每轴 +2）
 - [ ] 多方块结构逐条对照机器定义的 `pattern(...)` 还原，`Predicates.air()` 的符号未放方块
 - [ ] 主方块标了 `"controller": true`；朝向类方块为 `facing=north` + `upwards_facing=north`

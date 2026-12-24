@@ -16,7 +16,7 @@ Blueprint schema (see ../assets/storyboard-blueprint.template.json)
 ------------------------------------------------------------------
 {
   "output": "modules/<Module>/src/main/resources/assets/<modid>/ponder/<path>.nbt",
-  "age": "mechanical" | "electric",     # picks the default floor material
+  "age": "mechanical" | "electric" | "mana",  # picks the floor style
   "floor": "create:andesite_casing",    # optional explicit override
   "floor_padding": 1,                   # optional, default 1 (one ring on every side)
   "data_version": 3465,                 # optional
@@ -346,6 +346,17 @@ def _pos(entry, field="pos"):
     return tuple(value)
 
 
+def mana_floor(x, z, width, depth):
+    edge_x = x in (0, width - 1)
+    edge_z = z in (0, depth - 1)
+    if edge_x == edge_z:  # interior or corner
+        return "botania:livingrock_bricks"
+    index, length = (z, depth) if edge_x else (x, width)
+    if index in ((length - 1) // 2, length // 2):
+        return "botania:pattern_framed_livingwood"
+    return "botania:framed_livingwood"
+
+
 def compile_blueprint(blueprint: dict):
     structure = blueprint.get("structure")
     if not isinstance(structure, list) or not structure:
@@ -353,9 +364,9 @@ def compile_blueprint(blueprint: dict):
 
     age = blueprint.get("age", "mechanical")
     floor_block = blueprint.get("floor")
-    if floor_block is None:
+    if floor_block is None and age != "mana":
         if age not in FLOOR_BY_AGE:
-            raise BlueprintError("'age' must be one of %s or set 'floor' explicitly" % sorted(FLOOR_BY_AGE))
+            raise BlueprintError("'age' must be one of %s or set 'floor' explicitly" % sorted([*FLOOR_BY_AGE, "mana"]))
         floor_block = FLOOR_BY_AGE[age]
     padding = blueprint.get("floor_padding", 1)
     if not isinstance(padding, int) or padding < 0:
@@ -408,7 +419,8 @@ def compile_blueprint(blueprint: dict):
     blocks = []
     for x in range(floor_w):
         for z in range(floor_d):
-            blocks.append((x, 0, z, floor_block, {}, None))
+            material = floor_block if floor_block is not None else mana_floor(x, z, floor_w, floor_d)
+            blocks.append((x, 0, z, material, {}, None))
     for cell in cells:
         x = cell["pos"][0] + shift_x
         y = cell["pos"][1]

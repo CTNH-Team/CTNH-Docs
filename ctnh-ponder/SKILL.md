@@ -117,7 +117,7 @@ sceneId 的取名习惯、要讲的步骤，这些本来就不在代码里，搜
    插件经 `ClientProxy` 在 `FMLClientSetupEvent` 里用 `PonderIndex.addPlugin(...)` 注册；
    语言抽取经 `CommonProxy.gatherData()` 的 `includeClient()` 分支调 `CTNHPonderLang.init(...)`。
    `common/` 不得引用 ponder 客户端类。
-6. **地板与朝向是约定，不是自由发挥。** y=0 铺满地板（机械时代安山机壳 / 电力时代列车机壳），
+6. **地板与朝向是约定，不是自由发挥。** y=0 铺满地板（机械时代安山机壳 / 电力时代列车机壳 / 魔力主题按系列选材），
    尺寸为结构水平外接矩形每边外扩 1 格；主方块及所有朝向类方块写 `facing=north`（+ `upwards_facing=north`），
    默认镜头下正面朝玩家。例外要写理由，不要默默改。
 7. **引用注册对象，不用字符串 id。** Java 侧用静态注册对象及其 `getId()`
@@ -180,7 +180,8 @@ sceneId 的取名习惯、要讲的步骤，这些本来就不在代码里，搜
      `assets/<modid>/ponder/a/b.nbt`（相对真实资源路径再加一级 `ponder/`，扩展名自动补 `.nbt`）。
      不匹配时日志报 `Ponder schematic missing: <ns>:ponder/<path>.nbt`，且场景**不报错但为空**。
    - **地板**：y=0 铺满，机械时代用 `create:andesite_casing`（安山机壳），
-     电力时代用 `create:railway_casing`（列车机壳）。
+     电力时代用 `create:railway_casing`（列车机壳）。新魔力场景默认用 `"age": "mana"`（活石砖、活木包边、四边中点花纹）。
+     续作沿用原系列地板，见 [地板规则](references/storyboard-nbt.md#mana-floor)。
      尺寸 = 结构水平外接矩形**每边各外扩 1 格**（每轴 +2）：结构 3x3 → 地板 5x5。
    - **机器**：单方块只放那一个方块；多方块要先去读机器定义的 `pattern(...)`，
      按 `aisle(...)` 还原（`FactoryBlockPattern.start()` = LEFT/UP/FRONT：字符→x、行→y、aisle→z；
