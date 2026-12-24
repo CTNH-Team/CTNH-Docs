@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CTNH / Ponder</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101214;color:#edf1ef;font:14px system-ui;display:grid;grid-template-rows:auto 1fr auto;height:100dvh}
+header,footer,nav{display:flex;align-items:center;gap:12px}
+header,footer{padding:12px 18px;background:#1b1e20}
+strong{color:#8bdebe} small{color:#b9c0c3;overflow-wrap:anywhere}
+main{min-height:0;min-width:0;overflow:auto;display:grid}
+canvas{margin:auto;max-height:100%;max-width:100%;object-fit:contain;image-rendering:pixelated}
+main:not(.native){grid-template: minmax(0,1fr) / minmax(0,1fr)}
+.native canvas{max-width:none;max-height:none}
+footer{flex-wrap:wrap;gap:8px}
+input{flex:1;min-width:120px;accent-color:#8bdebe}
+button,select{background:#303539;color:inherit;border:none;border-radius:4px;height:34px;padding:0 10px;cursor:pointer}
+button:hover,button[aria-pressed=true]{background:#41655b}
+button{min-width:34px;font-size:16px}
+output{font:13px monospace;min-width:14ch;text-align:center}
+#play{background:#8bdebe;color:#10211e}
+@media(max-width:720px){input{order:-1;flex-basis:100%}header{flex-wrap:wrap}footer,nav{gap:4px}footer{padding:8px}button{padding:0 6px}}
+</style>
+<header><strong>CTNH / Ponder</strong><b></b><small></small></header>
+<main><canvas></canvas></main>
+<footer>
+<nav>
+<button id="prev" title="上一关键帧">⏮</button>
+<button id="back" title="上一帧">‹</button>
+<button id="play" title="播放 / 暂停">▶</button>
+<button id="next" title="下一帧">›</button>
+<button id="skip" title="下一关键帧">⏭</button>
+</nav>
+<input type="range" min="1" value="1" list="marks" aria-label="时间线"><datalist id="marks"></datalist>
+<output></output>
+<select aria-label="速度"><option value=".25">0.25×</option><option value=".5">0.5×</option><option selected value="1">1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+<button id="size" title="原始像素" aria-pressed="false">1:1</button>
+<button id="full" title="全屏">⛶</button>
+</footer>
+<script>
+const data=/*METADATA*/null;
+const embedded=/*FRAMES*/null;
+const $=s=>document.querySelector(s);
+if(!data){
+  $('b').textContent='未载入导出数据';
+  throw Error('Open exports/<scene>/index.html');
+}
+$('b').textContent=document.title=data.title;
+$('small').textContent=data.id;
+const canvas=$('canvas'), ctx=canvas.getContext('2d'), slider=$('input');
+const steps=[...new Set([1,...data.steps,data.frames])].filter(t=>t>=1&&t<=data.frames).sort((a,b)=>a-b);
+slider.max=data.frames;
+for(const t of steps) $('#marks').append(new Option('',t));
+let tick=1, playing=false, origin, start, pending=0;
+const cache=new Map();
+function load(t){
+  if(!cache.has(t)){
+    const image=new Image();
+    image.src=embedded?embedded[t-1]:`${t-1}.png`;
+    cache.set(t,image);
+  }
+  return cache.get(t);
+}
+function pause(){
+  playing=false;
+  cancelAnimationFrame(pending);
+  $('#play').textContent='▶';
+}
+function draw(t){
+  tick=Math.max(1,Math.min(t,data.frames));
+  slider.value=tick;
+  const image=load(tick);
+  const paint=()=>{
+    if(cache.get(tick)!==image)return;
+    if(canvas.width!==image.width||canvas.height!==image.height){
+      canvas.width=image.width;canvas.height=image.height;
+    }
+    ctx.drawImage(image,0,0);
+    $('output').textContent=`${(tick/20).toFixed(2)}s · ${tick}/${data.frames}`;
+  };
+  const failed=()=>{
+    if(cache.get(tick)!==image)return;
+    pause();$('output').textContent=`无法加载 ${tick-1}.png`;
+  };
+  if(image.complete) image.naturalWidth?paint():failed();
+  else {image.onload=paint;image.onerror=failed}
+  for(const n of cache.keys())if(n<tick-1||n>tick+4)cache.delete(n);
+  for(let i=tick+1;i<=Math.min(tick+4,data.frames);i++)load(i);
+}
+function animate(now){
+  const t=start+Math.floor(Math.max(0,now-origin)*Number($('select').value)/50);
+  if(t!==tick)draw(t);
+  if(t>=data.frames)pause();
+  if(playing)pending=requestAnimationFrame(animate);
+}
+function resetClock(){start=tick;origin=performance.now()}
+function seek(t){pause();draw(t)}
+$('#play').onclick=()=>{
+  if(playing)return pause();
+  if(tick===data.frames)draw(1);
+  playing=true;$('#play').textContent='Ⅱ';resetClock();animate(origin);
+};
+$('select').onchange=resetClock;
+slider.oninput=()=>seek(+slider.value);
+$('#prev').onclick=()=>seek(steps.filter(t=>t<tick).pop()??1);
+$('#skip').onclick=()=>seek(steps.find(t=>t>tick)??data.frames);
+$('#back').onclick=()=>seek(tick-1);
+$('#next').onclick=()=>seek(tick+1);
+$('#size').onclick=()=>$('#size').setAttribute('aria-pressed',$('main').classList.toggle('native'));
+$('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
+draw(1);
+</script>
+</html>

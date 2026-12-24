@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CTNH · 思索</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--edge:#303438;--accent:#99e5c2;--muted:#989fa6}
+body{margin:0;background:#131518;color:#edf1f2;font:14px system-ui,"Microsoft YaHei",sans-serif;display:flex;height:100dvh;overflow:hidden}
+aside{width:274px;flex:none;display:flex;flex-direction:column;background:#191c20;border-right:1px solid var(--edge);z-index:5}
+header,footer,nav,label,.row{display:flex;align-items:center;gap:9px}
+header{padding:18px;min-height:78px}
+h1,h2{font-size:17px;margin:0;line-height:1.45}
+h1{font-size:19px} h1 span{font-weight:400;color:var(--muted)}
+small{font:12px ui-monospace,Consolas,monospace;color:var(--muted);overflow-wrap:anywhere}
+label{margin:0 15px 14px;background:#111316;border:1px solid var(--edge);border-radius:6px;padding:9px;color:var(--muted)}
+input,button,select{color:inherit;background:none;border:0;font:inherit;min-width:0}
+input{width:100%;accent-color:var(--accent)}
+button,select{cursor:pointer;border-radius:5px;padding:8px;display:grid;place-items:center;flex:none}
+button:hover,select:hover{background:#30363a}
+select{background:#22262b}
+svg{width:18px;height:18px;flex:none}
+#list{overflow:auto;scrollbar-width:thin;scrollbar-color:#44494d transparent;padding:0 10px 24px}
+#list h3{color:var(--muted);font-size:12px;margin:18px 10px 7px;font-weight:500}
+#list button{width:100%;display:flex;gap:10px;padding:10px;text-align:left;color:#c3c9cf;line-height:1.5;overflow-wrap:anywhere}
+#list button.active{background:#253c35;color:var(--accent)}
+#list button img{width:24px;height:24px;image-rendering:pixelated}
+main{display:grid;grid-template-rows:auto minmax(0,1fr) auto;flex:1;min-width:0}
+main header{border-bottom:1px solid var(--edge);gap:12px;background:#191c20}
+.push{margin-left:auto}
+#stage{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 54%,#31373b,#1c2025 75%);touch-action:none;cursor:grab}
+#stage:active{cursor:grabbing}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#overlay{pointer-events:none}
+#caption{position:absolute;top:4%;left:50%;transform:translateX(-50%);width:max-content;max-width:min(90%,610px);padding:11px 17px;border-left:3px solid var(--accent);background:#101316ed;font-size:16px;line-height:1.65;pointer-events:none;white-space:pre-line}
+#caption:empty,#tip:empty{display:none}
+#tip{position:absolute;bottom:10px;left:12px;font:12px monospace;background:#101316dc;padding:7px;pointer-events:none;overflow-wrap:anywhere;max-width:95%}
+footer{padding:16px 22px;flex-direction:column;align-items:stretch;background:#191c20;border-top:1px solid var(--edge)}
+#track{position:relative;display:flex;align-items:center;height:18px}
+#time{margin:0;cursor:pointer}
+#marks{position:absolute;inset:0 8px;pointer-events:none}
+#marks i{position:absolute;height:5px;top:-2px;border-left:2px solid #c4c9cf}
+#play{background:var(--accent);color:#102c21}
+output{font:13px monospace;color:#c9ced2}
+dialog{border:1px solid #41484c;background:#1c2024;color:inherit;border-radius:8px;width:min(90%,500px);line-height:1.75;overflow-wrap:anywhere}
+dialog::backdrop{background:#0008}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#bbc5ca}
+#close{display:none}
+body.fold aside{display:none}
+@media(max-width:800px){
+aside{position:fixed;inset:0 auto 0 0;width:min(90%,300px);box-shadow:12px 0 30px #0006}
+#close{display:grid}
+header,main header,footer{padding:10px;gap:4px}
+h2{font-size:15px}
+main header small{display:none}
+nav{gap:3px;flex-wrap:wrap} button,select{padding:6px}
+#caption{font-size:14px;padding:8px 12px;line-height:1.55}
+output{font-size:11px}
+}
+</style>
+<aside>
+<header><i data-lucide="box" style="color:var(--accent);width:26px;height:26px"></i><h1>CTNH <span>/ 思索</span></h1><small class="push" id="count"></small><button id="close" title="关闭"><i data-lucide="x"></i></button></header>
+<label><i data-lucide="search"></i><input id="search" type="search" placeholder="搜索场景、模块或 ID"></label>
+<div id="list"></div>
+</aside>
+<main>
+<header>
+<button title="场景列表" id="menu"><i data-lucide="panel-left"></i></button>
+<div><h2></h2><small id="source"></small></div>
+<button class="push" id="lang" title="中文 / English">EN</button>
+<button id="info" title="编译详情"><i data-lucide="info"></i></button>
+<button id="home" title="重置视角"><i data-lucide="rotate-ccw"></i></button>
+<button id="full" title="全屏"><i data-lucide="maximize"></i></button>
+</header>
+<div id="stage"><canvas id="world"></canvas><canvas id="overlay"></canvas><div id="caption"></div><div id="tip"></div></div>
+<footer>
+<div id="track"><input id="time" aria-label="进度" type="range" min="0" value="0"><div id="marks"></div></div>
+<nav>
+<button id="restart" title="从头播放"><i data-lucide="rewind"></i></button>
+<button id="prev" title="上一段"><i data-lucide="skip-back"></i></button>
+<button id="play" title="播放 / 暂停"><i data-lucide="play"></i></button>
+<button id="next" title="下一段"><i data-lucide="skip-forward"></i></button>
+<output></output>
+<button class="push" id="all" title="完整结构"><i data-lucide="layers"></i></button>
+<select id="speed" aria-label="速度"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+</nav>
+</footer>
+</main>
+<dialog><div class="row"><h2>编译详情</h2><button class="push" onclick="this.closest('dialog').close()" title="关闭"><i data-lucide="x"></i></button></div><pre></pre></dialog>
+<script>/*three*/</script>
+<script>/*lucide*/</script>
+<script>
+const [scenes,images]=/*DATA*/null;
+const $=s=>document.querySelector(s), T=THREE, V=T.Vector3;
+const stage=$('#stage'),overlay=$('#overlay'),ctx=overlay.getContext('2d'),caption=$('#caption');
+const renderer=new T.WebGLRenderer({canvas:$('#world'),alpha:true,antialias:true,preserveDrawingBuffer:true});
+const world=new T.Scene(), camera=new T.OrthographicCamera(-1,1,1,-1,.01,500);
+const cube=new T.BoxGeometry(), light=new T.DirectionalLight(0xfffaf1,2.25);
+light.position.set(3,10,-6);
+world.add(light,new T.AmbientLight(0xffffff,1.55));
+const groups=new Map(), materials=new Map(), thumbs=new Map(), cursor=new T.Object3D();
+const transforms=new Map(),identity=new T.Matrix4();
+const directions={UP:[0,1,0],DOWN:[0,-1,0],WEST:[-1,0,0],EAST:[1,0,0],NORTH:[0,0,-1],SOUTH:[0,0,1]};
+const colors={GREEN:'#91ef9d',BLUE:'#73c8ff',RED:'#ff7564',WHITE:'#ffffff',FAST:'#ffe08a'};
+let current,lang=1,tick=0,playing=false,complete=false,yaw,pitch,zoom,drag,last=0,dirty=true;
+let width,height,center,extent,positions,lookup,steps,meshes=[],active=[];
+const narrow=()=>matchMedia('(max-width:800px)').matches;
+document.body.classList.toggle('fold',narrow());
+lucide.createIcons();
+function texture(id,face){
+  const c=document.createElement('canvas');c.width=c.height=32;
+  const g=c.getContext('2d');g.imageSmoothingEnabled=false;
+  const name=id.split(':')[1], img=images[id]||{};
+  const palette={white:'#dedede',black:'#232329',red:'#bd4546',green:'#649a55',blue:'#406aca',yellow:'#efcb36',fluix:'#925bc6',cyan:'#22a3ac',orange:'#e5813d',purple:'#9442bf',lime:'#87ce34',pink:'#d875a8'};
+  const cable=name.includes('cable');
+  const tint=cable?palette[name.split('_')[0]]||'#8878b5':name.includes('energy')?'#d4aa53':name.includes('pipe')?'#bd865f':id.startsWith('ae2:')?'#807b99':'#8e9ca3';
+  g.fillStyle='#34393f';g.fillRect(0,0,32,32);g.fillStyle=tint;g.fillRect(1,1,30,30);
+  g.strokeStyle='#ffffff66';g.strokeRect(2,2,27,27);g.strokeStyle='#1116';g.strokeRect(4,4,23,23);
+  for(const x of [3,26])for(const y of [3,26]){g.fillStyle='#414750';g.fillRect(x,y,3,3)}
+  if(face==='front'&&!img.side&&!img.front&&!cable){
+    g.fillStyle='#2c353e';g.fillRect(7,7,18,18);g.fillStyle='#77d1c0';g.fillRect(10,10,12,3);
+    for(let i=16;i<24;i+=3)g.fillRect(11,i,10,1);
+  }
+  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;
+  tex.magFilter=T.NearestFilter;tex.minFilter=T.NearestMipmapLinearFilter;
+  const layers=face==='top'&&img.top?[img.top]:[img.side,face==='front'&&img.front].filter(Boolean);
+  function paint(i){
+    if(i>=layers.length)return;
+    const bitmap=new Image();
+    bitmap.onload=()=>{
+      if(!i&&(img.side||face==='top'&&img.top))g.clearRect(0,0,32,32);
+      g.drawImage(bitmap,0,0,bitmap.width,Math.min(bitmap.height,bitmap.width),0,0,32,32);
+      tex.needsUpdate=dirty=true;paint(i+1);
+    };
+    bitmap.src='data:image/png;'+'base64,'+layers[i];
+  }
+  paint(0);return tex;
+}
+function material(id){
+  if(!materials.has(id)){
+    const make=face=>new T.MeshLambertMaterial({map:texture(id,face),alphaTest:.2,side:T.DoubleSide});
+    const side=make('side'),top=images[id]?.top?make('top'):side;
+    const front=images[id]?.front||!images[id]?.side?make('front'):side;
+    materials.set(id,[side,side,top,side,side,front]);
+  }
+  return materials.get(id);
+}
+function group(id){
+  if(!groups.has(id)){
+    const count=current.blocks.filter(b=>b[3]===id).length+current.events.filter(e=>e[1]==='set'&&e[3]===id).length;
+    const mesh=new T.InstancedMesh(cube,material(id),Math.max(1,count)*(/cable|pipe/.test(id)?7:1));
+    mesh.frustumCulled=false;mesh.count=0;mesh.indices=[];mesh.name=id;
+    groups.set(id,mesh);meshes.push(mesh);world.add(mesh);
+  }
+  return groups.get(id);
+}
+function put(mesh,i,pos,scale,rotation){
+  cursor.position.copy(pos);cursor.scale.set(...scale);cursor.rotation.set(0,rotation,0);cursor.updateMatrix();
+  if(transforms.has(i))cursor.matrix.premultiply(transforms.get(i));
+  mesh.indices[mesh.count]=i;mesh.setMatrixAt(mesh.count++,cursor.matrix);
+}
+function updateBlocks(){
+  const visible=new Map(),changes=new Map();
+  transforms.clear();
+  active=[];let turn=0;
+  for(const [at,op,a,b,c,...extra] of current.events){
+    if(at>tick)continue;
+    const age=tick-at;
+    if(op==='show'||op==='hide'){
+      for(const i of a){
+        if(op==='show'&&!visible.has(i))visible.set(i,[age,b,false]);
+        if(op==='hide'&&visible.has(i)){
+          if(age>=10)visible.delete(i);else visible.set(i,[age,b,true]);
+        }
+      }
+    }else if(op==='turn')turn+=a*(1-Math.pow(.82,age));
+    else if(op==='set')changes.set(lookup.get(a.join()),b);
+    else if((op==='move'||op==='rotate')&&!complete&&a.length){
+      const f=Math.min(1,age/Math.max(1,c));
+      const mat=new T.Matrix4();
+      if(op==='move')mat.makeTranslation(...b.map(x=>x*f));
+      else{
+        const pivot=extra[0]?new V(...extra[0]):new T.Box3().setFromPoints(a.map(i=>positions[i])).getCenter(new V());
+        mat.makeRotationFromEuler(new T.Euler(...b.map(x=>x*Math.PI/180*f)));
+        mat.multiply(new T.Matrix4().makeTranslation(-pivot.x,-pivot.y,-pivot.z));
+        mat.premultiply(new T.Matrix4().makeTranslation(pivot.x,pivot.y,pivot.z));
+      }
+      for(const i of a)transforms.set(i,mat.clone().multiply(transforms.get(i)||identity));
+    }else if(age<(op==='outline'?c:a))active.push([op,a,b,c,...extra,age]);
+  }
+  if(complete){
+    active=[];changes.clear();turn=0;
+    positions.forEach((p,i)=>visible.set(i,[20,'',false]));
+  }
+  for(const m of meshes)m.count=0;
+  for(const [i,[age,dir,hiding]] of visible){
+    const block=current.blocks[i],id=changes.get(i)||block[3];
+    if(id==='minecraft:air')continue;
+    const mesh=group(id),p=positions[i].clone();
+    const f=Math.min(1,(age+1)/10),amount=hiding?f:f-1;
+    if(directions[dir])p.addScaledVector(new V(...directions[dir]),amount*.55);
+    const scale=hiding?1-f:Math.min(1,.55+f*.45);
+    const rotation=({north:0,west:1,east:-1,south:2}[block[4]]||0)*Math.PI/2;
+    if(/cable|pipe/.test(id)){
+      const r=id.includes('dense')?.56:.34;
+      put(mesh,i,p,[r,r,r],0);
+      ['DOWN','UP','NORTH','SOUTH','WEST','EAST'].forEach((d,k)=>{
+        const v=new V(...directions[d]);
+        if(block[5]?(block[5]&(1<<k)):lookup.has(p.clone().add(v).floor().toArray().join()))
+          put(mesh,i,p.clone().addScaledVector(v,.25),v.toArray().map(x=>x?.5:r),0);
+      });
+    }else put(mesh,i,p,[scale,scale,scale],rotation);
+  }
+  for(const m of meshes){m.instanceMatrix.needsUpdate=true;m.boundingSphere=null}
+  return turn;
+}
+function project(p){
+  const v=p.clone().project(camera);
+  return [(v.x+1)*width/2,(1-v.y)*height/2];
+}
+function outline(p,color){
+  ctx.strokeStyle=color;ctx.lineWidth=2;ctx.beginPath();
+  const corners=Array.from({length:8},(_,i)=>project(p.clone().add(new V(...[1,2,4].map(k=>i&k?.51:-.51)))));
+  for(let i=0;i<8;i++)for(const k of [1,2,4])if(!(i&k)){
+    ctx.moveTo(...corners[i]);ctx.lineTo(...corners[i+k]);
+  }
+  ctx.stroke();
+}
+function draw(){
+  dirty=false;
+  const turn=updateBlocks(),a=(yaw+turn)*Math.PI/180,b=pitch*Math.PI/180;
+  const captions=active.filter(e=>e[0]==='text');
+  caption.textContent=captions.map(e=>e[lang+1].replaceAll('%%','%')).join('\n');
+  const color=colors[captions[0]?.[5]]||'#99e5c2';
+  caption.style.borderColor=color;
+  const pixels=Math.min(width*.84/extent.x,height*.68/extent.y)*zoom;
+  camera.left=-width/2/pixels;camera.right=-camera.left;
+  camera.top=height*.56/pixels;camera.bottom=-height*.44/pixels;
+  camera.position.set(-Math.sin(a)*Math.cos(b),Math.sin(b),-Math.cos(a)*Math.cos(b)).multiplyScalar(130).add(center);
+  camera.lookAt(center);camera.updateProjectionMatrix();camera.updateMatrixWorld();
+  renderer.render(world,camera);ctx.clearRect(0,0,width,height);
+  for(const [op,d,x,y,p,z,age] of active){
+    if(op==='outline'){for(const i of d)outline(positions[i].clone().applyMatrix4(transforms.get(i)||identity),colors[x]||'#f6cf64')}
+    if(op==='text'&&Array.isArray(p)){
+      const [tx,ty]=project(new V(...p));
+      ctx.strokeStyle=ctx.fillStyle=color;ctx.lineWidth=2;ctx.beginPath();
+      ctx.moveTo(width/2,caption.offsetTop+caption.offsetHeight);ctx.lineTo(tx,ty);ctx.stroke();
+      ctx.beginPath();ctx.arc(tx,ty,4,0,7);ctx.fill();
+    }
+    if(op==='panel'||op==='control'){
+      const [tx,ty]=Array.isArray(x)?project(new V(...x)):[width/2,height/2];
+      const grid=y==='3×3',w=grid?90:Math.min(238,width-20),h=grid?90:op==='panel'?32+Math.max(1,z.length)*19:52;
+      const left=Math.max(8,Math.min(width-w-8,tx-w/2)),top=Math.max(caption.offsetHeight+28,Math.min(height-h-8,ty-h-24));
+      ctx.fillStyle='#101417ef';ctx.fillRect(left,top,w,h);ctx.font='13px system-ui';ctx.fillStyle='#eee';
+      if(grid){
+        for(let i=0;i<9;i++){ctx.strokeStyle=i===p?'#ff6b63':'#acbbb9';ctx.strokeRect(left+(i%3)*30,top+Math.floor(i/3)*30,30,30)}
+      }else{
+        ctx.fillText(op==='panel'?String(y):(z?'Shift + ':'')+(y?'左键':'右键'),left+9,top+20,w-18);
+        ctx.fillStyle='#99e5c2';
+        if(op==='control')ctx.fillText(p,left+9,top+40,w-18);
+        else z.forEach(([slot,item,amount,delay],i)=>{
+          const count=amount===null?'':Math.round(amount*Math.min(1,age/Math.max(delay||0,1)));
+          ctx.fillText(`${slot}   ${item}`,left+9,top+40+19*i,w-65);
+          ctx.fillText(count,left+w-48,top+40+19*i,42);
+        });
+      }
+    }
+  }
+  $('#time').value=tick;
+  const clock=t=>Math.floor(t/1200)+':'+String(Math.floor(t/20)%60).padStart(2,'0');
+  $('output').textContent=clock(tick)+' / '+clock(current.duration);
+  $('output').title=Math.floor(tick)+' tick';
+}
+function list(){
+  const query=$('#search').value.trim().toLowerCase();
+  const root=$('#list');root.replaceChildren();
+  let count=0;
+  for(const module of [...new Set(scenes.map(s=>s.module))].sort()){
+    const items=scenes.filter(s=>s.module===module&&[module,...s.title,s.path,s.source].join(' ').toLowerCase().includes(query));
+    if(!items.length)continue;
+    const title=document.createElement('h3');title.textContent=module+'  ·  '+items.length;root.append(title);
+    for(const s of items){
+      const button=document.createElement('button');button.title=s.title[0];
+      if(!thumbs.has(s)){
+        const ids=s.blocks.filter(b=>b[1]>0).map(b=>b[3]);
+        const id=ids.find(i=>images[i]?.front)||ids.find(i=>images[i]?.side)||s.blocks[0][3];
+        thumbs.set(s,texture(id,'front').image);
+      }
+      const icon=document.createElement('img');
+      icon.src=thumbs.get(s).toDataURL();
+      button.append(icon,document.createTextNode(s.title[lang]));
+      button.classList.toggle('active',s===current);
+      button.onclick=()=>{select(s);if(narrow())document.body.classList.add('fold')};
+      root.append(button);count++;
+    }
+  }
+  $('#count').textContent=count;
+  if(!count)root.textContent='没有匹配的场景';
+}
+function reset(){yaw=35;pitch=35;zoom=1;dirty=true}
+function labels(){
+  $('h2').textContent=current.title[lang+2];
+  $('#source').textContent=current.module+' / '+current.title[0];
+  $('#lang').textContent=lang===1?'EN':'中';
+  list();dirty=true;
+}
+function select(s){
+  current=s;location.hash=s.title[0];reset();pause();
+  for(const mesh of meshes){world.remove(mesh);mesh.dispose()}
+  meshes=[];groups.clear();$('#tip').textContent='';
+  positions=s.blocks.map(b=>new V(...b.slice(0,3)).addScalar(.5));
+  lookup=new Map(s.blocks.map((b,i)=>[b.slice(0,3).join(),i]));
+  const bounds=new T.Box3().setFromPoints(positions).expandByScalar(.5),size=bounds.getSize(new V());
+  center=bounds.getCenter(new V());
+  const span=Math.hypot(size.x,size.z);
+  extent={x:span,y:span*.58+size.y*.82};
+  steps=[...new Set([...s.steps,...s.events.filter(e=>e[1]==='text').map(e=>e[0])])].sort((a,b)=>a-b);
+  $('#time').max=s.duration;$('#marks').replaceChildren();
+  for(const t of steps){
+    const mark=document.createElement('i');mark.style.left=t/s.duration*100+'%';$('#marks').append(mark);
+  }
+  const highlight=s.events.find(e=>e[1]==='outline'&&e[2].length>1);
+  const intro=s.events.find(e=>e[1]==='text'&&e[0]===highlight?.[0])||s.events.find(e=>e[1]==='text');
+  seek(Math.min(s.duration,(intro?.[0]||0)+12));
+  labels();
+}
+function pause(){
+  playing=false;$('#play').innerHTML='<i data-lucide="play"></i>';lucide.createIcons();
+}
+function mode(value){
+  complete=value;$('#all').style.color=value?'var(--accent)':'';dirty=true;
+}
+function seek(t){pause();mode(false);tick=Math.max(0,Math.min(t,current.duration));dirty=true}
+$('#play').onclick=()=>{
+  if(playing)return pause();
+  mode(false);if(tick>=current.duration)tick=0;
+  last=performance.now();playing=true;$('#play').innerHTML='<i data-lucide="pause"></i>';lucide.createIcons();
+};
+$('#prev').onclick=()=>seek(steps.filter(t=>t<tick-1).pop()??0);
+$('#restart').onclick=()=>{seek(0);$('#play').click()};
+$('#next').onclick=()=>seek(steps.find(t=>t>tick)??current.duration);
+$('#all').onclick=()=>{pause();mode(!complete)};
+$('#time').oninput=e=>seek(+e.target.value);
+$('#home').onclick=reset;
+$('#lang').onclick=()=>{lang=3-lang;labels()};
+$('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
+$('#menu').onclick=$('#close').onclick=()=>document.body.classList.toggle('fold');
+$('#search').oninput=list;
+$('#info').onclick=()=>{
+  $('pre').textContent=[current.source,current.path+'.nbt',`${current.blocks.length} 方块 · ${current.duration} tick`,
+    '\n未还原或简化的调用',...current.warnings,'\n缺少贴图',...current.missing].join('\n');
+  $('dialog').showModal();
+};
+stage.onpointerdown=e=>{stage.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,yaw,pitch];$('#tip').textContent=''};
+stage.onpointerup=stage.onpointercancel=()=>drag=null;
+stage.onpointerleave=()=>$('#tip').textContent='';
+stage.onpointermove=e=>{
+  if(drag){
+    yaw=drag[2]+(e.clientX-drag[0])*.45;
+    pitch=Math.max(-80,Math.min(89,drag[3]+(e.clientY-drag[1])*.4));dirty=true;
+  }else{
+    const ray=new T.Raycaster();ray.setFromCamera({x:e.offsetX/width*2-1,y:1-e.offsetY/height*2},camera);
+    const hit=ray.intersectObjects(meshes,false)[0];
+    $('#tip').textContent=hit?hit.object.name+'  ·  '+current.blocks[hit.object.indices[hit.instanceId]].slice(0,3).join(', '):'';
+  }
+};
+stage.onwheel=e=>{e.preventDefault();zoom=Math.max(.3,Math.min(5,zoom*Math.exp(-e.deltaY*.001)));dirty=true};
+document.onkeydown=e=>{
+  if(e.target.matches('input,select')||$('dialog').open)return;
+  if(e.code==='Space'){e.preventDefault();$('#play').click()}
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight')seek(Math.floor(tick)+(e.key==='ArrowLeft'?-1:1));
+};
+new ResizeObserver(()=>{
+  width=stage.clientWidth;height=stage.clientHeight;
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(width,height,false);
+  overlay.width=width*2;overlay.height=height*2;ctx.scale(2,2);dirty=true;
+}).observe(stage);
+select(scenes.find(s=>s.title[0]===location.hash.slice(1))||scenes[0]);
+window.onhashchange=()=>{
+  const s=scenes.find(s=>s.title[0]===location.hash.slice(1));
+  if(s&&s!==current)select(s);
+};
+setTimeout(list,600);
+function frame(now){
+  if(playing){
+    tick=Math.min(current.duration,tick+Math.max(0,now-last)*.02*Number($('#speed').value));last=now;
+    if(tick===current.duration)pause();dirty=true;
+  }
+  if(dirty&&width&&height)draw();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</html>

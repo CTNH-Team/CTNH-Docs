@@ -1,0 +1,12 @@
+// Opt in only for the module whose development client is being launched.
+def home = new File(gradle.startParameter.projectProperties.get('ponderHome') ?:
+        new File(gradle.startParameter.currentDir, '../CTNH-Docs/ctnh-ponder/html').path).canonicalFile
+def target = gradle.startParameter.projectProperties.get('ponderModule') ?: 'CTNH-Core'
+gradle.afterProject { p ->
+    if (p.path != ":modules:${target}") return
+    if (!new File(home, 'java/PonderExport.java').isFile())
+        throw new GradleException("Invalid -PponderHome=${home}")
+    p.sourceSets.client.java.srcDir(new File(home, 'java'))
+    p.sourceSets.client.compileClasspath += p.sourceSets.main.compileClasspath
+    p.legacyForge.runs.client.systemProperty('ctnh.ponder.home', home.path)
+}
