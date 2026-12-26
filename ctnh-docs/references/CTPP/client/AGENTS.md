@@ -1,7 +1,7 @@
 # CTPP CLIENT DOMAIN
 
 ## OVERVIEW
-CTPP 的客户端侧（34 个 Java 文件）：`ClientProxy`、Ponder 插件/场景/标签、方块与实体渲染器、发射器光束渲染、工具箱 UI、接线柱选线，以及顶层 Visual 类。
+CTPP 的客户端侧（37 个 Java 文件）：`ClientProxy`、Ponder 插件/场景/标签、方块与实体渲染器、发射器光束渲染、市场 GUI Widget/面覆盖贴图、工具箱 UI、接线柱选线，以及顶层 Visual 类。
 
 ## STRUCTURE
 ```text
@@ -9,6 +9,7 @@ client/
 |-- ClientProxy.java, CTPPPartialModels.java
 |-- CarbonBrushesRenderer.java, CarbonBrushesVisual.java, GeneratorCoilRenderer.java, GeneratorCoilVisual.java
 |-- KineticMachineBlockEntityRenderer.java, MagnetTooltipHandler.java, SplitShaftVisual.java
+|-- MarketOverlaySprites.java, MarketSlotWidget.java, MarketTankWidget.java
 |-- TerminalWireTooltipHandler.java
 |-- ponder/                    # CTPPPonderPlugin, CTPPPonderSceneBuilder, CTPPPonderScenes, CTPPPonderTags
 |   |-- electric/              # CarbonBrushes
@@ -34,6 +35,8 @@ client/
 | 发射器光束渲染 | `client/renderer/EmitterBeamRenderer.java`（`BEAMS` / `BEAM_DIMS` 缓存、`setBeam` / `removeBeam` 由 `SetEmitterBeamPacket` / `DelEmitterBeamPacket` 经 `DistExecutor` 调用）、`client/renderer/CTPPBeamRenderTypes.java`（`beamBody()` 半透明 `NO_CULL` 类型） |
 | 顶层 Visual / 渲染 | `client/{CarbonBrushesRenderer, CarbonBrushesVisual, GeneratorCoilRenderer, GeneratorCoilVisual, SplitShaftVisual}` |
 | 方块实体渲染 | `client/KineticMachineBlockEntityRenderer.java` |
+| 市场 GUI / 覆盖贴图 | `client/MarketSlotWidget.java`（shift-click 按谓词过滤）、`client/MarketTankWidget.java`（右下角流体量文本）、`client/MarketOverlaySprites.java`（GT 贴图精灵：`overlay_pipe` 与物品/流体输出图标）；布局在 `common/machine/market/MarketUI.java` 与 `MarketTicketEditor` |
+| 市场客户端注册 | `ClientProxy.onClientSetup()`：为 `CTPPMachines.KINETIC_MARKET` 注册应力影响与 `KineticStats` tooltip，为 `CTPPMarketItems.MARKET_TICKET` 注册 `ctpp:blank` 物品属性（无条目时为 1） |
 | 工具箱 UI | `client/toolbox/`（5 个类：客户端状态、按键、叠加层、轮盘界面、主界面） |
 | 接线柱客户端选线 | `client/terminal/{TerminalClientSelection, TerminalClientSelectionEvents}.java` |
 | 提示 tooltip | `client/MagnetTooltipHandler.java`, `client/TerminalWireTooltipHandler.java` |
@@ -65,6 +68,8 @@ storyboard 位于 `src/main/resources/assets/ctpp/ponder/<scene>/common.nbt`；`
 - `PonderTagItemGroups.addItemTagGroup(helper, KineticHatch, tag)` 把 tag 成员并入思索标签 `KineticHatch`，在标签页把同组成员折叠为一个条目、以变体切换；场景绑定由 `CTPPPonderScenes` 独立完成。
 - 方块实体渲染注册在 `registry/CTPPBlockEntities.java` 的对应条目上，不在 `client/` 内自行注册。
 - 接线柱线缆几何必须调用 `api/terminal/TerminalWireGeometry`，渲染器内不重复实现。
+- 市场面覆盖由 `mixin/gtm/MachineModelMarketOverlayMixin` 基于 `TradingMachine` 的面模式注入 `MachineModel`，贴图查找走 `client/MarketOverlaySprites.java`；`MarketSlotWidget` / `MarketTankWidget` 只解决 GT Widget 的槽位过滤与右下角液量绘制。
+- `MarketTankWidget` 继承 `TankWidget` 并关闭 `showAmountOverlay` 自绘液量；`@OnlyIn(Dist.CLIENT)` 只标在 `drawInBackground`，不要标在整个类上（服务端仍需构造 Widget）。
 - `EmitterBeamRenderer` 只渲染服务端下发的光束：`BEAMS`（`id → EmitterBeam`）与 `BEAM_DIMS`（`id → 维度`）两份缓存由 `setBeam` / `removeBeam` 维护，逐帧按维度过滤；`ClientPlayerNetworkEvent.LoggingOut`（`onLogout`）清空两份缓存，防止上一条会话的光束漏进新世界（进入世界后服务端会在 chunk watch 时补发）。
 - 光束绘制挂在 `RenderLevelStageEvent` 的 `Stage.AFTER_TRANSLUCENT_BLOCKS`：第一遍用 `CTPPBeamRenderTypes.beamBody()` 画半透明彩色本体（普通 alpha 混合保住暗色等级色），第二遍用 `RenderType.lightning()` 画更细的附加发光核心。半径按 `BASE_RADIUS + RADIUS_PER_AMP × min(amps, PlaceableEmitterMachine.MAX_CONSUMPTION)` 计算，颜色按沿途电压衰减分带，每个内部顶点按一次镜面反射计入 `PlaceableEmitterMachine.bouncePenaltyBlocks(tier)`。
 
@@ -72,6 +77,7 @@ storyboard 位于 `src/main/resources/assets/ctpp/ponder/<scene>/common.nbt`；`
 - 把渲染逻辑写进机器实现类。
 - 在客户端渲染器中重算线缆下垂/半径，而非调用 `TerminalWireGeometry`。
 - 在 `client/` 中直接引用 `common/` 的服务端专用入口（`CommonProxy`、`CTPPRegistration`）。
+- 给 `MarketTankWidget` 整个类加 `@OnlyIn(Dist.CLIENT)`，或在客户端重复 `MarketOverlaySprites` 的贴图查找逻辑。
 
 ## SCOPE
 适用于 `src/main/java/com/mo_guang/ctpp/client` 及其子包。
@@ -79,10 +85,12 @@ storyboard 位于 `src/main/resources/assets/ctpp/ponder/<scene>/common.nbt`；`
 ## READ WHEN
 - 改动 CTPP 的 Ponder 场景、标签、渲染器、tooltip 或工具箱 UI。
 - 改动接线柱客户端的选线与预览。
+- 修改市场 GUI Widget、面覆盖贴图或客户端市场注册。
 
 ## SOURCE OF TRUTH
 - `client/ponder/` 各类与其注册站点（`CTPPPonderPlugin`）。
 - `client/renderer/` 各类与 `registry/CTPPBlockEntities.java` 中的渲染器绑定。
+- 市场客户端：`client/MarketOverlaySprites.java`、`client/MarketSlotWidget.java`、`client/MarketTankWidget.java` 与 `ClientProxy.onClientSetup()`。
 
 ## WORKFLOW
 1. 先确认 Ponder / 渲染器的注册连线（`CTPPPonderPlugin`、方块实体注册）。

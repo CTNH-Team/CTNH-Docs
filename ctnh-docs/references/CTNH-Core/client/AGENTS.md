@@ -1,7 +1,7 @@
 # CTNH-CORE CLIENT DOMAIN
 
 ## OVERVIEW
-客户端引导、模型、渲染器，以及 Core 自有的 Create Ponder 场景、tags 与插件（35 个 Java 文件）。
+客户端引导、模型、渲染器，以及 Core 自有的 Create Ponder 场景、tags 与插件（36 个 Java 文件）。
 
 ## STRUCTURE
 ```text
@@ -10,7 +10,7 @@ client/
 |-- ClientUtil.java
 |-- ArkOfHomoInput.java        # 战技输入拦截（Action 发往服务端）
 |-- model/                     # ModelBase, ModelDefinition, TemplateModel, TurbineRotorModel
-|-- ponder/                    # CTNHCorePonderPlugin, CTNHCorePonderSceneBuilder, CTNHCorePonderScenes, CTNHCorePonderTags
+|-- ponder/                    # CTNHCorePonderPlugin, CTNHCorePonderSceneBuilder, CTNHCorePonderScenes, CTNHCorePonderTags, PonderSpeedKeys
 |   |-- Electric/              # AssemblyLine, ChemicalPlant, Cleanroom, CokeOven, ComputationNetwork, DistillationTower, NeutronActivator, VoidMiner
 |   |-- Kinetic/               # Meadow, MechanicalExporter
 |   |-- Misc/                  # Drum, WrenchUsage（扳手用法）
@@ -27,6 +27,7 @@ client/
 |---------|----------|
 | 客户端引导 | `client/ClientProxy.java`, `client/ClientUtil.java` |
 | Ponder 插件/场景/tags | `client/ponder/CTNHCorePonderPlugin.java`, `CTNHCorePonderScenes.java`, `CTNHCorePonderTags.java` |
+| Ponder 快捷键/返回键 | `client/ponder/PonderSpeedKeys.java`（`FASTER`=C、`SLOWER`=X、`RESET`=Z，`KeyConflictContext.GUI`；`ScreenEvent` 拦截 `PonderUI` 输入，B 键返回上一界面；键位在 `ClientProxy.registerKeys(RegisterKeyMappingsEvent)` 注册） |
 | Core Ponder 场景 | `client/ponder/Kinetic/`（Meadow, MechanicalExporter）, `client/ponder/Electric/`（AssemblyLine, ChemicalPlant, Cleanroom, CokeOven, ComputationNetwork, DistillationTower, NeutronActivator, VoidMiner）, `client/ponder/Misc/`（Drum, WrenchUsage） |
 | 蒸馏塔场景 | `client/ponder/Electric/DistillationTower.java`（`distillation_tower/building`、`distillation_tower/operation` 绑 `GTMultiMachines.DISTILLATION_TOWER`；`large_distillery/building` 同时绑 `GTMultiMachines.DISTILLATION_TOWER` 与 `GCYMMachines.LARGE_DISTILLERY`；搭建讲 3×3 底座、单一流体输入仓/维护仓、3~13 格高度与逐层单槽输出仓，运行讲按配方顺序逐层接管与缺仓丢产） |
 | 虚空采矿场场景 | `client/ponder/Electric/VoidMiner.java`（storyboard `void_miner`，绑 `MultiblocksA.VOID_MINER`；终端潜行右键一键搭建、ME 库存输入仓供 100,000 B 钻井液、输入总线编程电路 1、奇数轮 Pyrotheum 升温/偶数轮 Cryotheum 降温、0 K 起 1,000 mB 起步每轮 ×1.02 递增量与 24,000~24,999 K 保 16 倍产出、25,000 K 强制降温） |
@@ -52,6 +53,8 @@ client/
 - **Ponder 标签收组**：`PonderTagItemGroups.addItemTagGroup(helper, Misc, ItemTags.DRUMS)` 与 `(..., CustomTags.CRAFTING_WRENCHES)` 把 tag 成员加进 `Misc` 并折叠成一个索引条目（首个成员主显示，其余作物品变体）；`Misc` 的桶/扳手成员走这条路径，不要逐个 `helper.addToTag(Misc).add(id)`。其他标签的单个组件照常经 `addToTag` 逐个 `.add(id)`。
 - 三个 Ponder 标签都在 `CTNHCorePonderTags.register()` 经 `CTNHPonderTagHelper.registerTag(...)` 建，且都 `addToIndex()`：`MechanicalMultiblock`（`mechanical_multiblock`，图标 `Mechanical.MECHANICAL_PRESSOR`，收 5 台机械多方块）、`CTNHPonder`（`ctnhponder`，图标 `GTItems.COVER_WIRELESS_TRANSMITTER`，收焦化塔、蒸馏塔、大型分馏蒸馏厂、超净间、装配线、HPCA、网络交换机、中子活化器、化工厂、虚空采矿场、草甸、`example/ChemicalReactorUi` 与 `mechanical_exporter`）、`Misc`（`misc`，图标铁扳手，经 item tag 组收桶与合成扳手）。
 - Ponder 注册发生在 `ClientProxy.onClientSetupEvent()`（`PonderIndex.addPlugin(new CTNHCorePonderPlugin())`）；客户端 datagen 的语言提取在 `CommonProxy.gatherData()` 中经 `CTNHPonderLang.init(new CTNHCorePonderPlugin())` 完成。
+- Ponder 播放速度按键由 `client/ponder/PonderSpeedKeys` 声明：`FASTER`（C 加速）、`SLOWER`（X 减速）、`RESET`（Z 复位），`KeyConflictContext.GUI`，语言分类 `key.categories.ctnhcore.ponder`；`ClientProxy.registerKeys(RegisterKeyMappingsEvent)` 注册三者，`CTNHCorePonderPlugin.registerScenes()` 在 `GTCEu.isDataGen()` 时调用 `PonderSpeedKeys.registerLang()` 生成 `key.ctnhcore.ponder.*` 语言条目。
+- `PonderSpeedKeys` 以 `EventPriority.HIGHEST` 监听 `PonderUI` 的按键按下、鼠标按下与按键释放，命中倍速键后取消事件并经 `PonderSpeedKeys.Controller` 调 `PonderUISpeederMixin` 的 `ctnhcore$changeSpeed(delta)`；B 键由默认优先级处理器经 `ScreenOpener.openPreviousScreen(screen, null)` 返回上一界面，界面关闭时清空按住状态。
 - 引用物品/方块/流体**必须**使用静态注册对象，**禁止** `ResourceLocation` 字符串解析 + `ForgeRegistries` 查找，除非该对象不存在。
 
 ## ANTI-PATTERNS
@@ -70,7 +73,7 @@ client/
 
 ## SOURCE OF TRUTH
 - `client/ClientProxy.java`（引导）、`client/ponder/CTNHCorePonderPlugin.java`（场景/tag 注册）。
-- Ponder 语言提取：CTNH-Lib `CTNHPonderLang`，由 `common/CommonProxy.gatherData()` 接线。
+- Ponder 语言提取：CTNH-Lib `CTNHPonderLang`，由 `common/CommonProxy.gatherData()` 接线；Ponder 快捷键语言条目由 `PonderSpeedKeys.registerLang()` 在 datagen 阶段生成。
 
 ## WORKFLOW
 1. 写场景前先读 `references/CTNH-Lib/client/AGENTS.md` 的共享 Ponder 构建器指南。
