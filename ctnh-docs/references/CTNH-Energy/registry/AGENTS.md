@@ -13,7 +13,7 @@ CTNH-Energy 的注册中枢（9 个 Java 文件）：Registrate 根、物品与�
 | 多方块 | `registry/CEMultiblock`（`POWER_SUBSTATION` 已注册；`JIUZHANG_QUANTUM_COMPUTER` 定义整块注释、未注册） |
 | 配方类型 | `registry/CERecipeTypes`（`QUANTUM_COMPUTER` = `ctnhenergy:quantum_computer`，基类 `GTRecipeTypes.ELECTRIC`） |
 | AE 菜单 | `registry/AEMenus`（`DeferredRegister<MenuType<?>> DR`；`QUANTUM_COMPUTER` = `jiuzhang_quantum_computer`） |
-| 网络 | `registry/CENetWorking`（`LDLNetworking.NETWORK.registerC2S`） |
+| 网络 | `registry/CENetWorking`（`LDLNetworking.NETWORK.registerC2S` 登记 `QCOpenCPUMenuPacket` 与 `LocatePatternProviderPacket`） |
 | 创造栏 | `registry/CECreativeModeTabs` |
 
 ## CONVENTIONS

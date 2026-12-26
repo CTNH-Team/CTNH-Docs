@@ -1,7 +1,7 @@
 # CTNH-ENERGY MODULE
 
 ## OVERVIEW
-CTNH-Energy（包 `tech.luckyblock.mcmod.ctnhenergy`）是 CTNH 的 AE2 × GT 能源桥接模块：把 EU 接入 ME 网络（EU 键类型与存储单元、EU P2P、量子计算机虚拟 CPU、ME 能源仓与能量分配），并扩展 AE2 样板编码（样板署名、电路样板、样板提供者逻辑）。共 187 个 Java 文件。入口类：`CTNHEnergy`（mod 主类）、`CTNHEnergyGTAddon`（GT addon）、`CEConfig`（配置）；代理为 `CommonProxy` / `ClientProxy`。
+CTNH-Energy（包 `tech.luckyblock.mcmod.ctnhenergy`）是 CTNH 的 AE2 × GT 能源桥接模块：把 EU 接入 ME 网络（EU 键类型与存储单元、EU P2P、量子计算机虚拟 CPU、ME 能源仓与能量分配），并扩展 AE2 样板编码（样板署名、电路样板、样板提供者逻辑）。共 189 个 Java 文件。入口类：`CTNHEnergy`（mod 主类）、`CTNHEnergyGTAddon`（GT addon）、`CEConfig`（配置）；代理为 `CommonProxy` / `ClientProxy`。
 
 ## STRUCTURE
 源码根 `modules/CTNH-Energy/src/main/java/tech/luckyblock/mcmod/ctnhenergy/`（括号内为该域 Java 文件数）
@@ -19,8 +19,8 @@ ctnhenergy/
 ├─ data/         (3)   CEDatagen, lang/（ChineseLangHandler, EnglishLangHandler）
 ├─ event/        (2)   ForgeEventHandler, ForgeClientEventHandler
 ├─ integration/  (9)   emi/ (4), jade/ (4), ldlib/ (1)
-├─ mixin/        (59)  上游 AE2 系列 / GTM / Omni 补丁 → mixin/AGENTS.md
-├─ network/      (2)   packets/QCOpenCPUMenuPacket, syncdata/AEKeyPayLoad
+├─ mixin/        (60)  上游 AE2 系列 / GTM / Omni 补丁 → mixin/AGENTS.md
+├─ network/      (3)   packets/（QCOpenCPUMenuPacket, LocatePatternProviderPacket）, syncdata/AEKeyPayLoad
 ├─ registry/     (9)   AEMenus, CEBlocks, CEItems, CEMachines, CEMultiblock,
 │                      CENetWorking, CERecipeTypes, CECreativeModeTabs, CERegistrate
 └─ utils/        (11)  CEUtil, CEDrawHelper, CEPatternProviderTarget, MEConfigUtil,
@@ -49,7 +49,8 @@ ctnhenergy/
 | 客户端 / 思索 | `client/ClientProxy`, `client/ponder/CTNHEnergyPonderPlugin` |
 | EMI / Jade / LDLib 集成 | `integration/emi/CEEMIPlugin`, `integration/jade/CTNHEnergyJadePlugin`, `integration/ldlib/CELDLibPlugin` |
 | 数据生成 | `data/CEDatagen` |
-| 网络包 | `network/packets/QCOpenCPUMenuPacket`, `network/syncdata/AEKeyPayLoad` |
+| 网络包 | `network/packets/QCOpenCPUMenuPacket`, `network/packets/LocatePatternProviderPacket`, `network/syncdata/AEKeyPayLoad` |
+| 合成状态表 Shift 点击定位样板 | `event/ForgeClientEventHandler.onCraftingStatusClick` → `network/packets/LocatePatternProviderPacket`；高亮用 CTNH-Lib `BlockHighlightPacket`，提示由 `mixin/ae2/cpu/CraftingStatusTableRendererMixin` 追加；`mixin/ae2/emi/EmiAeBaseScreenStackProviderMixin` 在 Shift 按住时保留 `CraftingCPUScreen` 条目点击 |
 
 ## DOMAIN GUIDE ROUTING
 | Source area | Guide | Read before |
@@ -94,6 +95,7 @@ ctnhenergy/
 - 修改 ME↔EU 存储、能源仓、能量分配、量子计算机虚拟 CPU 或样板逻辑
 - 新增机器、仓室、菜单、网络包或注册表条目
 - 调整客户端思索、EMI / Jade / LDLib 集成
+- 调整合成状态表 Shift 点击定位样板或 `shift_locate_pattern` 提示
 - 新增或修改对上游 AE2 系列 / GTM / Omni 的 Mixin 补丁
 
 ## SOURCE OF TRUTH

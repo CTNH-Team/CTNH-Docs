@@ -1,16 +1,17 @@
 # CTNH-ENERGY MIXIN DOMAIN
 
 ## OVERVIEW
-`mixin/`（59 个 Java 文件）以 Mixin 方式扩展上游 AE2 及其附属（AE2CT / AE2PW / AE2CS / BetterP2P / datagen）、GTM 与 Omni，为 EU 存储、样板署名、电路样板、样板提供者与量子计算机提供必须的侵入式补丁。
+`mixin/`（60 个 Java 文件）以 Mixin 方式扩展上游 AE2 及其附属（AE2CT / AE2PW / AE2CS / BetterP2P / datagen）、GTM 与 Omni，为 EU 存储、样板署名、电路样板、样板提供者与量子计算机提供必须的侵入式补丁。
 
 ## STRUCTURE
 ```
 mixin/
-├─ ae2/                    (48)
+├─ ae2/                    (49)
 │  ├─ CableBusContainerMixin, SettingsMixin
 │  ├─ circuit/             PatternDetailsHelperMixin, ProcessingPatternMixin
 │  ├─ cpu/                 CraftConfirmMenuMixin, CraftingCPUMenuMixin, CraftingCpuLogicMixin,
-│  │                       CraftingServiceMixin, ExecutingCraftingJobCircuitMixin
+│  │                       CraftingServiceMixin, CraftingStatusTableRendererMixin,
+│  │                       ExecutingCraftingJobCircuitMixin
 │  ├─ emi/                 9 个（AbstractRecipeHandlerMixin, CraftingHelperMixin, EmiAeBaseScreenStackProviderMixin,
 │  │                       EmiEncodePatternHandlerMixin, EmiItemStackConverterMixin, EmiScreenBaseMixin,
 │  │                       EmiStackHelperCircuitMixin, EmiUseCraftingRecipeHandlerMixin,
@@ -37,7 +38,7 @@ mixin/
 └─ omni/                   AEUniversalCellInventoryMixin, OCItemsMixin, OmniCraftingBlockEntityMixin
 ```
 
-注册清单：单文件 `src/main/resources/ctnhenergy.mixins.json`，`mixins` 段 54 项（含内部类 `ae2.emi.AbstractRecipeHandlerMixin$PartiallyCraftableMixin`），`client` 段 6 项。
+注册清单：单文件 `src/main/resources/ctnhenergy.mixins.json`，`mixins` 段 54 项（含内部类 `ae2.emi.AbstractRecipeHandlerMixin$PartiallyCraftableMixin`），`client` 段 7 项。
 
 ## WHERE TO LOOK
 | Concern | Location |
@@ -53,6 +54,7 @@ mixin/
 | 样板提供者逻辑 / 界面 | `mixin/ae2/patternprovider/*` |
 | 导入导出总线下发策略 | `mixin/ae2/part/StorageImportStrategyMixin`, `StorageExportStrategyMixin` |
 | EMI 集成 | `mixin/ae2/emi/*` |
+| 合成状态表 Shift 点击定位 | `mixin/ae2/cpu/CraftingStatusTableRendererMixin`（`getEntryTooltip` 返回时对 `getActiveAmount() > 0` 或 `getPendingAmount() > 0` 的条目追加 `ForgeClientEventHandler.shift_locate_pattern` 的灰色行）；`mixin/ae2/emi/EmiAeBaseScreenStackProviderMixin`（Shift 按住且屏幕为 `CraftingCPUScreen` 时 `allowClick` 返回 `false`，保留屏幕点击事件） |
 | 合成树 / 工作台 | `mixin/ae2ct/*`, `mixin/ae2pw/*` |
 | AE2CS / datagen | `mixin/aecs/*`, `mixin/datagen/AECSDatagenMixin`（取消 AE2CS 自带 datagen） |
 | GTM 样板匹配 | `mixin/gtm/BlockPatternMixin`（把 `QuantumComputerCasingBlock` 位置收进 `qcCasings` match context） |
@@ -65,13 +67,15 @@ mixin/
 - 只有消耗空白样板的全新编码才计入统计（`CEStats.awardEncodedPattern`），由 `ctnhenergy$wasEmptyBeforeEncode` 判定。
 - 注入前先做空栈与 `PatternDetailsHelper.isEncodedPattern(stack)` 校验，非编码样板直接返回；客户端侧直接 return。
 - 新增补丁类必须同步登记到 `src/main/resources/ctnhenergy.mixins.json` 的 `mixins` 或 `client` 段（客户端专属补丁放 `client` 段）。
+- 对 `CraftingCPUScreen` 的 EMI 可点击性判定在 `Screen.hasShiftDown()` 时必须返回 `false`（`EmiAeBaseScreenStackProviderMixin`），确保 Shift+点击进入 `ForgeClientEventHandler.onCraftingStatusClick` 而不是被 EMI 消费为堆叠拖拽。
 
 ## ANTI-PATTERNS
-- 仅在“消耗空白样板”分支写署名，导致修改已有样板时署名停留在原作者或丢失。
-- 直接向 Lore 追加署名行而不清理旧行，产生多条署名。
+- 仅在“消耗空白样板”分支写署名，导致修改已有样板时署名停留在既有作者或丢失。
+- 直接向 Lore 追加署名行而不清理已有行，产生多条署名。
 - 用 `ctnhenergy$` / `CE$` 之外的前缀命名自有注入成员，或未标 `@Shadow` 直接读写上游字段。
 - 在 `mixin/` 中用 `ResourceLocation` 字符串反查注册对象，而非 `CEItems.*` / `CEBlocks.*` / `AEItems.*` 等静态对象。
 - 新增 mixin 类但不更新 `ctnhenergy.mixins.json`，或把客户端专属补丁错放进 `mixins` 段。
+- 在 `CraftingStatusTableRendererMixin` 对 `getActiveAmount() <= 0` 且 `getPendingAmount() <= 0` 的条目追加定位提示；或在 Shift 按住时仍把 `CraftingCPUScreen` 条目对 EMI 标为可点击。
 
 ## SCOPE
 `modules/CTNH-Energy/src/main/java/tech/luckyblock/mcmod/ctnhenergy/mixin/` 下全部子包与 `src/main/resources/ctnhenergy.mixins.json`。
@@ -80,6 +84,7 @@ mixin/
 - 修改 AE2 样板编码 / 署名 / 处理样板面板行为
 - 修改 AE2 CPU、合成逻辑、能耗或 EU 分配补丁
 - 修改 AE2 附属（AE2CT / AE2PW / AE2CS / BetterP2P）或 Omni、GTM 补丁
+- 修改合成状态表 Shift 点击定位提示或 EMI 点击判定
 - 新增任何 `@Mixin` 目标
 
 ## SOURCE OF TRUTH

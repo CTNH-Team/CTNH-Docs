@@ -1,7 +1,7 @@
 # CTNH-CORE MIXIN DOMAIN
 
 ## OVERVIEW
-跨 mod Mixin 补丁（49 个 Java 文件，全部为 `@Mixin` 类）：AECs、Apotheosis、Ars Nouveau、Avaritia、Create、Create Diesel、EIO、EMI、Ecliptic Seasons、FTB Chunks、FTB Essentials、GTCEu、JAVD、Minecraft（区块/刷怪/服务器）、ModernFix、Ponder UI、TMRV、Vintage Improvements。
+跨 mod Mixin 补丁（48 个 Java 文件，全部为 `@Mixin` 类）：AECs、Apotheosis、Ars Nouveau、Avaritia、Create、Create Diesel、EIO、EMI、Ecliptic Seasons、FTB Chunks、FTB Essentials、GTCEu、JAVD、Minecraft（区块/刷怪/服务器）、ModernFix、Ponder UI、TMRV、Vintage Improvements。
 
 ## STRUCTURE
 ```text
@@ -24,7 +24,7 @@ mixin/
 |   `-- orevein/               # ClientProxyAccessor
 |-- javd/                      # PortalBlockMixin
 |-- modernfix/                 # SimpleItemModelViewMixin
-|-- ponder/                    # PonderUIPreviousScreenMixin, PonderUISpeederMixin
+|-- ponder/                    # PonderUISpeederMixin
 |-- tmrv/                      # RecipeManagerMixin
 `-- vintageimprovements/       # LatheMovingBlockMixin
 ```
@@ -42,7 +42,7 @@ mixin/
 | Apotheosis / Ars / Avaritia | `mixin/apotheosis/`, `mixin/ars_nouveau/`, `mixin/avaritia/` |
 | FTB Chunks / FTB Essentials / JAVD / TMRV | `mixin/ftbchunks/`, `mixin/ftbessentials/`, `mixin/javd/`, `mixin/tmrv/` |
 | ModernFix 动态资源 | `mixin/modernfix/SimpleItemModelViewMixin.java`（`mixin.perf.dynamic_resources` 下 `SimpleItemModelView` 只按 `Direction` 选 quad；对 `IMachineBlock` 重定向 `isCorrectDirectionForType` 返回 `true`，让视图返回包裹模型自身的 quad，恢复 GT 机器物品朝向） |
-| Ponder UI 增强 | `mixin/ponder/PonderUISpeederMixin.java`（Z 复位、X 减速、C 加速的 1..10 倍速档，额外补 tick 场景并在底部渲染 `Nx` 与 `X-`/`C+` 提示）、`mixin/ponder/PonderUIPreviousScreenMixin.java`（B 键经 `ScreenOpener.openPreviousScreen` 返回上一界面） |
+| Ponder UI 增强 | `mixin/ponder/PonderUISpeederMixin.java`（`@Mixin(PonderUI.class)` 且实现 `client/ponder/PonderSpeedKeys.Controller`：`ctnhcore$changeSpeed(delta)` 维护 1..10 档速度，`tick()V` 在 `PonderScene.tick()` 后按档位额外补 tick；`renderWidgets` 追加 `Nx` 与按实际绑定键（`PonderSpeedKeys.SLOWER`/`FASTER`）显示的 `-`/`+` 提示，未绑定不显示）；B 键返回上一界面由 `client/ponder/PonderSpeedKeys.back` 处理 |
 | Datagen mixin | `mixin/dategen/` |
 | 区块重载 | `mixin/ChunkMixin.java`, `mixin/ChunkSerializerMixin.java`, `mixin/TagLoaderMixin.java` |
 | FTB Essentials accessor | `mixin/mc/ServerChunkCacheAccessor.java`（供 `integration/ftbessentials/AsyncRtpManager` 使用） |
@@ -50,7 +50,8 @@ mixin/
 
 ## CONVENTIONS
 - mixin JSON 与包内条目必须同步；两者齐备 Mixin 才会加载。
-- `ctnhcore.mixins.json` 的 `mixins` 段（common）与 `client` 段分开登记；客户端类（`creatediesel.DistillationCategoryMixin`、`emi.JemiRecipeMixin`、`emi.JemiStackSerializerMixin`、`eclipticseasons.*`、`modernfix.SimpleItemModelViewMixin`、`ponder.*`）只在 `client` 段出现。
+- `ctnhcore.mixins.json` 的 `mixins` 段（common）与 `client` 段分开登记；客户端类（`creatediesel.DistillationCategoryMixin`、`emi.JemiRecipeMixin`、`emi.JemiStackSerializerMixin`、`eclipticseasons.*`、`modernfix.SimpleItemModelViewMixin`、`ponder.PonderUISpeederMixin`）只在 `client` 段出现。
+- Ponder 速度/返回键由 `client/ponder/PonderSpeedKeys` 处理（键位注册与 `Controller` 回调）；`mixin/ponder/PonderUISpeederMixin` 只负责 PonderUI 的加速 tick 与指示器渲染。
 - 改注入签名前先确认目标 mod 版本。
 - `ServerChunkCacheAccessor` 暴露私有的主线程区块 future 方法，供异步 RTP 管理器使用。
 - `creatediesel.DistillationCategoryMixin` 与 `emi.JemiRecipeMixin`/`JemiStackSerializerMixin` 是客户端 mixin：前者居中可变高度蒸馏配方，后者修复 EMI 收藏夹中 JEI 自定义渲染器堆栈的往返。
