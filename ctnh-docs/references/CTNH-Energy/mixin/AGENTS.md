@@ -1,16 +1,17 @@
 # CTNH-ENERGY MIXIN DOMAIN
 
 ## OVERVIEW
-`mixin/`（59 个 Java 文件）以 Mixin 方式扩展上游 AE2 及其附属（AE2CT / AE2PW / AE2CS / BetterP2P / datagen）、GTM 与 Omni，为 EU 存储、样板署名、电路样板、样板提供者与量子计算机提供必须的侵入式补丁。
+`mixin/`（60 个 Java 文件）以 Mixin 方式扩展上游 AE2 及其附属（AE2CT / AE2PW / AE2CS / BetterP2P / datagen）、GTM 与 Omni，为 EU 存储、样板署名、电路样板、样板提供者、合成状态界面交互与量子计算机提供必须的侵入式补丁。
 
 ## STRUCTURE
 ```
 mixin/
-├─ ae2/                    (48)
+├─ ae2/                    (49)
 │  ├─ CableBusContainerMixin, SettingsMixin
 │  ├─ circuit/             PatternDetailsHelperMixin, ProcessingPatternMixin
 │  ├─ cpu/                 CraftConfirmMenuMixin, CraftingCPUMenuMixin, CraftingCpuLogicMixin,
-│  │                       CraftingServiceMixin, ExecutingCraftingJobCircuitMixin
+│  │                       CraftingServiceMixin, CraftingStatusTableRendererMixin,
+│  │                       ExecutingCraftingJobCircuitMixin
 │  ├─ emi/                 9 个（AbstractRecipeHandlerMixin, CraftingHelperMixin, EmiAeBaseScreenStackProviderMixin,
 │  │                       EmiEncodePatternHandlerMixin, EmiItemStackConverterMixin, EmiScreenBaseMixin,
 │  │                       EmiStackHelperCircuitMixin, EmiUseCraftingRecipeHandlerMixin,
@@ -37,7 +38,7 @@ mixin/
 └─ omni/                   AEUniversalCellInventoryMixin, OCItemsMixin, OmniCraftingBlockEntityMixin
 ```
 
-注册清单：单文件 `src/main/resources/ctnhenergy.mixins.json`，`mixins` 段 54 项（含内部类 `ae2.emi.AbstractRecipeHandlerMixin$PartiallyCraftableMixin`），`client` 段 6 项。
+注册清单：单文件 `src/main/resources/ctnhenergy.mixins.json`，`mixins` 段 54 项（含内部类 `ae2.emi.AbstractRecipeHandlerMixin$PartiallyCraftableMixin`），`client` 段 7 项。
 
 ## WHERE TO LOOK
 | Concern | Location |
@@ -51,6 +52,7 @@ mixin/
 | CPU 自动翻倍 | `mixin/ae2/cpu/CraftingCpuLogicMixin`（实现 `IAutoMultiplyCPU`）, `mixin/omni/OmniCraftingBlockEntityMixin` |
 | ME 设备能耗与 EU 分配 | `mixin/ae2/energy/*` |
 | 样板提供者逻辑 / 界面 | `mixin/ae2/patternprovider/*` |
+| 合成状态界面定位样板提供者 | `mixin/ae2/cpu/CraftingStatusTableRendererMixin`（`getEntryTooltip` 的 RETURN 注入 `CE$addLocateHint`，仅对有 active / pending 数量的条目追加 `ForgeClientEventHandler.shift_locate_pattern` 提示）；`mixin/ae2/emi/EmiAeBaseScreenStackProviderMixin`（`allowClick`：按住 Shift 且界面为 `CraftingCPUScreen` 时把 stack 置为不可点击，让左键落到界面事件；其余情况下仅对 `CraftConfirmScreen` / `CraftingCPUScreen` / `CraftingTreeScreen` 允许点击） |
 | 导入导出总线下发策略 | `mixin/ae2/part/StorageImportStrategyMixin`, `StorageExportStrategyMixin` |
 | EMI 集成 | `mixin/ae2/emi/*` |
 | 合成树 / 工作台 | `mixin/ae2ct/*`, `mixin/ae2pw/*` |
@@ -78,6 +80,7 @@ mixin/
 
 ## READ WHEN
 - 修改 AE2 样板编码 / 署名 / 处理样板面板行为
+- 修改合成状态界面条目的点击交互或定位提示
 - 修改 AE2 CPU、合成逻辑、能耗或 EU 分配补丁
 - 修改 AE2 附属（AE2CT / AE2PW / AE2CS / BetterP2P）或 Omni、GTM 补丁
 - 新增任何 `@Mixin` 目标

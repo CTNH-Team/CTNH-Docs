@@ -1,7 +1,7 @@
 # CTPP MODULE
 
 ## OVERVIEW
-CTPP（`CT++`）是 Create 与 GregTech 的联动模块，包根 `com.mo_guang.ctpp`，mod id `ctpp`，249 个 Java 文件。承载动能/电动多方块机器、Create 风扇催化处理、自定义配方 builder 与数据生成、GTCEu addon 注册，以及工具箱（Toolbox）与接线柱（Voltage Terminal）系统。入口类：`CTPP`（mod 主类）、`CTPPGTAddon`（GT addon）、`CTPPRegistration` / `CTPPRegistrate`（Registrate）、`CTPPEntityTypes`（实体）；代理为 `CommonProxy` / `ClientProxy`。
+CTPP（`CT++`）是 Create 与 GregTech 的联动模块，包根 `com.mo_guang.ctpp`，mod id `ctpp`，272 个 Java 文件。承载动能/电动多方块机器、Create 风扇催化处理、自定义配方 builder 与数据生成、GTCEu addon 注册、市场交易（Market），以及工具箱（Toolbox）与接线柱（Voltage Terminal）系统。入口类：`CTPP`（mod 主类）、`CTPPGTAddon`（GT addon）、`CTPPRegistration` / `CTPPRegistrate`（Registrate）、`CTPPEntityTypes`（实体）；代理为 `CommonProxy` / `ClientProxy`。
 
 ## STRUCTURE
 源码根 `modules/CTPP/src/main/java/com/mo_guang/ctpp/`（括号内为该域 Java 文件数）。
@@ -14,21 +14,22 @@ ctpp/
 |                              KineticMachineDefinition、IBlockStressValues、IEnergyTransferHandler；
 |                              pattern/ (3: CTPPBlockMaps, FactoryStaticBlockPattern, StaticBlockPattern)；
 |                              terminal/ (3: TerminalLinkState, TerminalProperties, TerminalWireGeometry)
-|-- client/                   # 34: ClientProxy 与 9 个顶层渲染/Visual 类；ponder/ (10)、renderer/ (7)、
+|-- client/                   # 37: ClientProxy 与 12 个顶层渲染/Widget/提示类；ponder/ (10)、renderer/ (7)、
 |                              terminal/ (2)、toolbox/ (5)
-|-- common/                   # 71: CommonProxy；beam/ (4)、block/ (7)、blockentity/ (5)、command/ (2)、
-|                              condition/ (2)、data/ (2)、gui/widget/ (1)、item/ (4)、kinetic/fan/ (5)、
-|                              machine/ (18)、menu/ (3)、terminal/ (4)、toolbox/ (13)
+|-- common/                   # 89: CommonProxy；beam/ (4)、block/ (7)、blockentity/ (5)、command/ (2)、
+|                              condition/ (2)、data/ (2)、gui/widget/ (1)、item/ (6)、kinetic/fan/ (5)、
+|                              machine/ (34: 顶层 3 + multiblock/ 12 + simple/ 3 + market/ 16)、menu/ (3)、
+|                              terminal/ (4)、toolbox/ (13)
 |-- config/                   # 2: MainConfig, ConfigUtils
 |-- data/                     # 52: CTPPDatagen, CuriosTags, ToolboxBlockstates；tags/ (4)、recipe/ (45)
 |   |-- recipe/               # 12 顶层 + builder/ (6 顶层 + create/ 11 + diesel/ 4 + vintage/ 10) + fanprocessing/ (2)
 |-- dynamicPart/              # 10: 旋转魔杖、移动/旋转 contraption 与渲染器；moving/ (1)、rotation/ (5)
 |-- event/                    # 2: ForgeEventHandler, PlaceableEmitterEventHandler
 |-- integration/              # 5: jade/ (1)、jei/ (3)、ldlib/ (1)
-|-- mixin/                    # 21: create/ (15 = 顶层 5 + diesel/ 4 + fix/ 2 + jei/ 4)、gtm/ (1)、mc/ (1)、顶层 4
+|-- mixin/                    # 22: create/ (15 = 顶层 5 + diesel/ 4 + fix/ 2 + jei/ 4)、gtm/ (2)、mc/ (1)、顶层 4
 |-- network/packet/           # 11: 工具箱、接线柱选线、发射器光束
-|-- registry/                 # 12: Registrate 物品/方块/BE/机器/多方块/菜单/网络/配方类型与修饰符、
-|                              CreateMaterials、GTMaterialAddon
+|-- registry/                 # 13: Registrate 物品/方块/BE/机器/多方块/菜单/网络/配方类型与修饰符、
+|                              CreateMaterials、GTMaterialAddon、CTPPMarketItems
 |-- syncdata/                 # 1: TerminalLinkStateAccessor
 `-- util/                     # 6: CommonTooltips, ICustomSlot, IMatrix3dAccess, IWorkingMachineStep,
                               ItemAxisBuilder, MathUtil
@@ -46,12 +47,13 @@ ctpp/
 | 风扇催化处理 | 类型 `data/recipe/fanprocessing/`；配方类 `common/kinetic/fan/{acidwashing,breathing,oiling}/` |
 | 工具箱系统 | `common/toolbox/`（13）、`common/menu/`、`network/packet/` 工具箱包、`client/toolbox/` UI |
 | 可放置发射器 | `common/machine/simple/PlaceableEmitterMachine.java`、`event/PlaceableEmitterEventHandler.java`、`data/recipe/PlaceableEmitterRecipes.java` |
+| 市场交易机与货币 | `common/machine/market/`（16）、`common/item/` 的 `CoinItem` / `MarketTicketItem`、`registry/CTPPMarketItems.java`、`registry/CTPPMachines.java`（`MARKET[LV/MV]`、`KINETIC_MARKET`）、`client/{MarketOverlaySprites, MarketSlotWidget, MarketTankWidget}.java`、`mixin/gtm/MachineModelMarketOverlayMixin.java` |
 | 反射镜与光束 | `common/block/MirrorBlock.java`（`IBeamRedirector`）、`common/beam/{EmitterBeam, IBeamRedirector}.java` |
 | 光束追踪与下发 | 服务端 `common/beam/EmitterBeamTracker.java` + `common/beam/BeamChunkIndex.java`，包 `network/packet/{SetEmitterBeamPacket, DelEmitterBeamPacket, PickEmitterPacket}.java`，客户端 `client/renderer/EmitterBeamRenderer.java` |
 | 接线柱与线缆 | `api/terminal/`、`common/terminal/`、`common/blockentity/VoltageTerminalBlockEntity.java`、`client/renderer/VoltageTerminalRenderer.java`、`syncdata/` |
 | 客户端 Ponder / 渲染 | `client/ponder/`（10）、`client/renderer/`（7） |
 | Mixin | `mixin/`、`src/main/resources/ctpp.mixins.json` |
-| 生成资源（446 个 JSON） | `src/generated/resources/`（`assets/ctpp/` 与 `data/{ctpp,create,curios,forge,gtceu,minecraft}/`） |
+| 生成资源（467 个 JSON） | `src/generated/resources/`（`assets/ctpp/` 与 `data/{ctpp,create,curios,forge,gtceu,minecraft}/`） |
 | 静态资源 | `src/main/resources/assets/ctpp/` |
 
 ## RECIPE TYPES
@@ -117,6 +119,14 @@ CTPP 定义两族配方类型：动能/电动机器用 GT 风格 `GTRecipeType`�
 - **Recipe builder** `CTPPRecipeBuilder` 扩展 `GTRecipeBuilder`，提供 `.rpm(float)`、`.rpm(float, boolean)`、`.mechanicalTier(int)`、`.inputStress(float)`、`.outputStress(float)`、`.noEUt()`。
 - 应力 I/O **没有** KubeJS recipe key 通道：`CTPPGTAddon` 无 `registerRecipeKeys()`，不存在 `SU_IN` / `SU_OUT`。
 
+## MARKET
+市场机器经 `registry/CTPPMachines.java` 的 `registerMarketMachines()` 注册：`KINETIC_MARKET`（`kinetic_market`，`KineticTradingMachine`，应力驱动）与 `MARKET[LV]` / `MARKET[MV]`（`TradingMachine`，电力驱动）；其成形配方在 `data/recipe/CTPPRecipes.java` 的 `init(provider)` 中注册。
+
+- **票据**：`MarketTicket` 读写物品 NBT 根 `receite` 下的 `entries` 列表（最多 `MAX_ENTRIES = 8` 条）；每条 `TradeEntry` 含 AE2 `AEKey` 货物、单价（铜币）、`TradeRestriction`（`BUY_ONLY` / `SELL_ONLY`）与剩余次数，多条目按 `next_entry` 游标轮询。
+- **货币**：`CoinDenomination` 定义 8 档硬币（copper → cupronickel → silver → gold → platinum → osmium → naquadah → neutronium），相邻两档为 9 倍关系，最小单位 1 铜币；`CurrencyUtil` 把余额拆为数值 `storedBalance` 与硬币槽两部分，`total()` / `project()` 负责合并与回写硬币槽。
+- **结算**：`TradeExecutor.tryTrade()` / `probe()` 逐条目尝试交易（每次 1 件物品或 1 mB），价格经 `PriceResolver` 解析（默认 `PriceResolver.FIXED` 取票据标价）；货物 I/O 经 `GoodsAccess` 与每面 `GoodsIoMode`（`NONE` / `AUTO_OUTPUT` / `PROXY`），方向配置由 `CommonProxy.commonSetup()` 注册的 `MarketIoConfigHandler` 提供。
+- **票据编辑**：创造模式玩家在 `MainConfig.INSTANCE.ctnhConfig.allowTicketEditing` 为真时右键手持 `MarketTicketItem`，经 `MarketTicketEditor` 编辑最多 8 条交易。
+
 ## ARCHITECTURE CONTRACT
 机器/trait/capability/Jade 的所有权边界、字段同步与持久化规则、Jade 数据最小化原则与迁移步骤见 `references/_architecture/AGENTS.md`。改动机器、trait、recipe capability 或 Jade 前先读它；本文件只描述本模块的落点。
 
@@ -124,14 +134,14 @@ CTPP 定义两族配方类型：动能/电动机器用 GT 风格 `GTRecipeType`�
 | Source area | Guide | Read before |
 |-------------|-------|-------------|
 | `api/**` | `ctnh-docs/references/CTPP/api/AGENTS.md` | 暴露 recipe capability、多方块构建器、谓词、接线柱线缆几何 |
-| `client/**` | `ctnh-docs/references/CTPP/client/AGENTS.md` | 改动 Ponder 场景、渲染器、工具箱 UI |
-| `common/**` | `ctnh-docs/references/CTPP/common/AGENTS.md` | 改动代理、机器、动能逻辑、工具箱、风扇处理、反射镜/发射器 |
+| `client/**` | `ctnh-docs/references/CTPP/client/AGENTS.md` | 改动 Ponder 场景、渲染器、工具箱 UI、市场 Widget/覆盖层 |
+| `common/**` | `ctnh-docs/references/CTPP/common/AGENTS.md` | 改动代理、机器、动能逻辑、工具箱、风扇处理、反射镜/发射器、市场交易 |
 | `config/**` | `ctnh-docs/references/CTPP/config/AGENTS.md` | 新增或修改模块配置项 |
 | `data/**` | `ctnh-docs/references/CTPP/data/AGENTS.md` | 改动配方 provider、tag、模型 |
 | `dynamicPart/**` | `ctnh-docs/references/CTPP/dynamicPart/AGENTS.md` | 改动移动/旋转 contraption |
 | `event/**` | `ctnh-docs/references/CTPP/event/AGENTS.md` | 新增 Forge 事件处理器 |
 | `integration/**` | `ctnh-docs/references/CTPP/integration/AGENTS.md` | 对接 JEI / Jade / LDLib |
-| `mixin/**` | `ctnh-docs/references/CTPP/mixin/AGENTS.md` | 给 Create / GT / MC 打补丁 |
+| `mixin/**` | `ctnh-docs/references/CTPP/mixin/AGENTS.md` | 给 Create / GT / MC 打补丁（含市场机器模型覆盖层） |
 | `network/**` | `ctnh-docs/references/CTPP/network/AGENTS.md` | 新增或修改网络包 |
 | `registry/**` | `ctnh-docs/references/CTPP/registry/AGENTS.md` | 新增物品、方块、BE、机器、配方类型 |
 | `syncdata/**` | `ctnh-docs/references/CTPP/syncdata/AGENTS.md` | 改动接线柱链路同步 |
@@ -144,6 +154,7 @@ CTPP 定义两族配方类型：动能/电动机器用 GT 风格 `GTRecipeType`�
 - **应力是独立 capability**：动能 I/O 只走 `StressRecipeCapability`（`"su"`）；并行上限、显示与 Jade 提示都由该 capability 与 `NotifiableStressTrait` 承担。
 - **动能机器同速约束**：所有输入仓必须以相同转速运行（`KineticWorkableMultiblockMachine.checkInputSpeedConsistent()`，容差 0.01）；`RPMCondition` 用 `Math.abs(speed)` 判定。
 - 配方生成落在顶层 `data/recipe/`（不存在 `common/data/recipe`）。
+- **市场**：价格统一经 `PriceResolver` 解析（默认 `PriceResolver.FIXED` 取票据标价）；货币面额与换算以 `CoinDenomination` / `CurrencyUtil` 为唯一真源，`storedBalance` 与硬币槽是同一余额的互斥拆分，交易只改数值、`project` 负责重绘硬币槽。
 - `src/generated/resources` 含大量 Create/Forge/Minecraft tag 产物；静态机器部件模型另在 `src/main/resources`，编辑或重生成前先确认路径。
 - Create 动能行为由 Mixin 与 `dynamicPart/` 的 contraption 类共同打补丁；改旋转或移动方块行为需同时看两处。
 
@@ -153,6 +164,8 @@ CTPP 定义两族配方类型：动能/电动机器用 GT 风格 `GTRecipeType`�
 - 用裸 JSON 键添加应力 I/O，或引用不存在的 KubeJS recipe key（`SU_IN` / `SU_OUT`）。
 - 用字符串 ID + `ForgeRegistries` 查找代替已存在的静态注册对象。
 - 期望 `runData` 产出 GT 配方 JSON 并据此验证配方。
+- 直接改硬币槽或硬编码面额换算来结算市场交易：金额计算走 `CurrencyUtil`，价格走 `PriceResolver`。
+- 假设单条 `TradeEntry` 可同时买卖或假设一笔交易移动多件货物（`TradeRestriction` 只有 `BUY_ONLY` / `SELL_ONLY`，`TradeEntry.UNIT_AMOUNT = 1`）。
 
 ## COMMANDS
 ```text
@@ -168,11 +181,13 @@ CTPP 定义两族配方类型：动能/电动机器用 GT 风格 `GTRecipeType`�
 - 新增或修改动能/电动机器、风扇催化配方或配方 builder。
 - 通过 Mixin 或 `dynamicPart/` 改动 Create 动能行为。
 - 改动工具箱系统或接线柱/线缆系统。
+- 修改市场交易机、票据/货币或市场 GUI/覆盖层。
 - 新增注册对象或调整数据生成产物。
 
 ## SOURCE OF TRUTH
 - 注册与生命周期：`CTPP.java`、`CTPPGTAddon.java`、`common/CommonProxy.java`。
 - 配方类型：`registry/CTPPRecipeTypes.java`、`data/recipe/fanprocessing/CTPPRecipeTypeInfo.java`、`data/recipe/builder/`。
+- 市场：`registry/CTPPMarketItems.java`、`common/machine/market/TradingMachine.java`、`common/machine/market/TradeExecutor.java`、`common/machine/market/CurrencyUtil.java`。
 - Forge 元数据与 Mixin 配置：`src/main/resources/META-INF/mods.toml`、`src/main/resources/ctpp.mixins.json`。
 
 ## WORKFLOW

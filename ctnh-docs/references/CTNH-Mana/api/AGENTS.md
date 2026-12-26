@@ -26,6 +26,7 @@ api/
 | 扩展总成电路 trait | `api/machine/trait/ExtendedControlBusCircuitTrait.java` |
 | 宝石规则 | `api/machine/gem/GemSublimatorRules.java`（`final`，含 `rarityByPath(String)`） |
 | 配方条件 | `api/recipe/condition/`（4），注册在 `registry/CMRecipeConditions` |
+| 虚境条件 | `api/recipe/condition/ZenithCondition.java`（`isZenith` / `ZenithType` / `tier`；`ZenithType="ANY"` 经 `anyResonance(int)`；`contactName(int)` 输出 0–5 接触等级文案；`testCondition` 要求 `ManaReactor.hasZenithEnvironment()` 且 `ManaData` 对应路线或任意路线共鸣达到 `tier`） |
 | 自定义配方逻辑 | `api/recipe/customlogic/`（6，均 `implements GTRecipeType.ICustomRecipeLogic`） |
 | 网络契约 | `api/networks/BotaniaEffectPacketExtend.java`, `api/networks/BotaniaExtendEffectType.java`（枚举，字段 `argCount`：`SPARK_MANA_FLOW(3)`, `SPARK_MANA_FLOW_REVERSE(3)`, `TERRA_PLATE(1)`, `SPARK_NET_INDICATOR(2)`） |
 | Mixin 契约 | `api/mixin/IBloodAltarLogic.java`（`CM$resetCapacity(int)`, `CM$setCapacityMultiplier(float)`, `CM$BroadcastPos(BlockPos)`, `CM$ConsumeLPIfEnough(int)`） |

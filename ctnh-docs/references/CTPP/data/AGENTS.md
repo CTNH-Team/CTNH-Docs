@@ -26,7 +26,7 @@ data/
 | Concern | Location |
 |---------|----------|
 | datagen 入口 | `data/CTPPDatagen.java`（`init()` 与 `addToolboxData(event)`；后者由 `CommonProxy.gatherData()` 调用） |
-| 配方生成 | `data/recipe/`（12 个顶层类，由 `CTPPGTAddon.addRecipes()` → `CTPPRecipes.init(provider)` 分发） |
+| 配方生成 | `data/recipe/`（12 个顶层类，由 `CTPPGTAddon.addRecipes()` → `CTPPRecipes.init(provider)` 分发；市场机器 `MARKET` 与 `KINETIC_MARKET` 的成形配方在 `CTPPRecipes.init()` 中经 `registerMachineRecipe` 注册） |
 | 可放置发射器配方 | `data/recipe/PlaceableEmitterRecipes.java`（对 LV–OpV 逐级生成 `placeable_emitter_<tier>` 成形配方） |
 | Create builder | `data/recipe/builder/create/`（11） |
 | Diesel builder | `data/recipe/builder/diesel/`（4） |
@@ -35,10 +35,10 @@ data/
 | tag | `data/tags/`（BlockTags、CustomTags、FluidTags、ItemTags）；`ItemTags` 的 `KINETIC_INPUT_HATCHES` / `KINETIC_OUTPUT_HATCHES` 经 `CTPPDatagen.init()` 的 `ProviderType.ITEM_TAGS` 写到 `src/generated/resources/data/ctpp/tags/items/`（`kinetic_input_hatches.json`、`kinetic_output_hatches.json`） |
 | 工具箱方块状态 | `data/ToolboxBlockstates.java` |
 | Curios tag | `data/CuriosTags.java` |
-| 机器模型 | `common/data/model/CTPPMachineModels.java`（在 common 域） |
+| 机器模型 | `common/data/model/CTPPMachineModels.java`（在 common 域；`createMarketModel(boolean)` 生成市场机器模型） |
 
 ## CONVENTIONS
-- `src/generated/resources` 由 `:modules:CTPP:runData` 产出（当前 446 个 JSON：`assets/ctpp/` 下的 lang/blockstates/models，以及 `data/{ctpp,create,curios,forge,gtceu,minecraft}/` 下的配方与 tag）；不要手改生成物。
+- `src/generated/resources` 由 `:modules:CTPP:runData` 产出（当前 467 个 JSON：`assets/ctpp/` 下的 lang/blockstates/models，以及 `data/{ctpp,create,curios,forge,gtceu,minecraft}/` 下的配方与 tag）；不要手改生成物。
 - **GTM 动态包**：GT/GMT 配方经 `CTPPGTAddon.addRecipes()` 注册为运行时动态数据包（`GTDynamicPackContents` / CTNH-Lib `CTNHDynamicDataPack`），`runData` 对其**不产出 JSON**；静态 `src/generated/resources` 只含 tags/lang/models/worldgen/非 GT 配方。
 - 物品 tag key 以 `TagKey.create(Registries.ITEM, CTPP.id("<name>"))` 声明在 `data/tags/ItemTags.java`（命名空间 `ctpp`）；成员从 `CTPPMachines.KINETIC_INPUT_BOX` / `KINETIC_OUTPUT_BOX` 这类 `MachineDefinition` 数组按 `getItem()` 展开，`null` 条目跳过。
 - `MACERATOR_RECIPES` → `SMASHING_FACTORY_RECIPES` 的转换在 `CTPPRecipeTypes.init()` 内挂钩；`MIXER_RECIPES` → `KINETIC_MIXER_RECIPES` 的挂钩被注释掉，不要依赖。
@@ -58,7 +58,7 @@ data/
 ## READ WHEN
 - 新增 CTPP 的配方、tag 或模型。
 - 修改 Create / Diesel / Vintage 配方 builder，尤其是 `MillingRecipeBuilder` 的处理时间。
-- 修改发射器、工具箱或其他生成物。
+- 修改发射器、市场机器/物品、工具箱或其他生成物。
 
 ## SOURCE OF TRUTH
 - `data/CTPPDatagen.java` 与 `data/recipe/CTPPRecipes.java`。

@@ -1,7 +1,7 @@
 # CTNH-CORE MIXIN DOMAIN
 
 ## OVERVIEW
-跨 mod Mixin 补丁（49 个 Java 文件，全部为 `@Mixin` 类）：AECs、Apotheosis、Ars Nouveau、Avaritia、Create、Create Diesel、EIO、EMI、Ecliptic Seasons、FTB Chunks、FTB Essentials、GTCEu、JAVD、Minecraft（区块/刷怪/服务器）、ModernFix、Ponder UI、TMRV、Vintage Improvements。
+跨 mod Mixin 补丁（48 个 Java 文件，全部为 `@Mixin` 类）：AECs、Apotheosis、Ars Nouveau、Avaritia、Create、Create Diesel、EIO、EMI、Ecliptic Seasons、FTB Chunks、FTB Essentials、GTCEu、JAVD、Minecraft（区块/刷怪/服务器）、ModernFix、Ponder UI、TMRV、Vintage Improvements。
 
 ## STRUCTURE
 ```text
@@ -24,7 +24,7 @@ mixin/
 |   `-- orevein/               # ClientProxyAccessor
 |-- javd/                      # PortalBlockMixin
 |-- modernfix/                 # SimpleItemModelViewMixin
-|-- ponder/                    # PonderUIPreviousScreenMixin, PonderUISpeederMixin
+|-- ponder/                    # PonderUISpeederMixin
 |-- tmrv/                      # RecipeManagerMixin
 `-- vintageimprovements/       # LatheMovingBlockMixin
 ```
@@ -42,7 +42,7 @@ mixin/
 | Apotheosis / Ars / Avaritia | `mixin/apotheosis/`, `mixin/ars_nouveau/`, `mixin/avaritia/` |
 | FTB Chunks / FTB Essentials / JAVD / TMRV | `mixin/ftbchunks/`, `mixin/ftbessentials/`, `mixin/javd/`, `mixin/tmrv/` |
 | ModernFix 动态资源 | `mixin/modernfix/SimpleItemModelViewMixin.java`（`mixin.perf.dynamic_resources` 下 `SimpleItemModelView` 只按 `Direction` 选 quad；对 `IMachineBlock` 重定向 `isCorrectDirectionForType` 返回 `true`，让视图返回包裹模型自身的 quad，恢复 GT 机器物品朝向） |
-| Ponder UI 增强 | `mixin/ponder/PonderUISpeederMixin.java`（Z 复位、X 减速、C 加速的 1..10 倍速档，额外补 tick 场景并在底部渲染 `Nx` 与 `X-`/`C+` 提示）、`mixin/ponder/PonderUIPreviousScreenMixin.java`（B 键经 `ScreenOpener.openPreviousScreen` 返回上一界面） |
+| Ponder UI 增强 | `mixin/ponder/PonderUISpeederMixin.java`（`@Mixin(PonderUI.class)` 实现 `PonderSpeedKeys.Controller`，`ctnhcore$speedLevel` 为 1..10 倍速档；`@Inject` 到 `tick()V` 的 `PonderScene;tick()V` 调用点（`require = 1`）按倍速补 tick，`renderWidgets` 尾部渲染 `Nx` 与 `PonderSpeedKeys.SLOWER`/`FASTER` 的键名提示，未绑定时省略）；B 键返回上一界面与倍速键输入由 `client/ponder/PonderSpeedKeys` 的 `ScreenEvent` 处理器承担 |
 | Datagen mixin | `mixin/dategen/` |
 | 区块重载 | `mixin/ChunkMixin.java`, `mixin/ChunkSerializerMixin.java`, `mixin/TagLoaderMixin.java` |
 | FTB Essentials accessor | `mixin/mc/ServerChunkCacheAccessor.java`（供 `integration/ftbessentials/AsyncRtpManager` 使用） |

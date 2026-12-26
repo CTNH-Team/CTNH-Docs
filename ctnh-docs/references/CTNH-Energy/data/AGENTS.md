@@ -15,7 +15,7 @@
 - `src/generated/resources` 由 `:modules:CTNH-Energy:runData` 产出；不要手改生成物。
 - GT/GMT 配方经 `*GTAddon.addRecipes()` 注册为运行时动态数据包，`runData` 对其**不产出** JSON；详见模块主文档 CONVENTIONS。
 - 维持卡 lang 键位于 `ctnhenergy.maintainingcarditem.*`（`configuretooltip`, `currentamounttooltip`, `settingstitle`, `stockingamount`）。
-- 工具提示分类键位于 `ctnhenergy.tooltip.*`（如 `omni_thread_num`, `auto_multiply`）。
+- 工具提示分类键位于 `ctnhenergy.tooltip.*`（如 `omni_thread_num`, `auto_multiply`, `shift_locate_pattern`）。
 - Jade 相关键位于 `config.jade.plugin_ctnhenergy.*` 与 `ctnhenergy.jade.ae_eu.*`。
 - 本模块生成物只有 lang、blockstates、models、loot_tables 与 `data/gtceu/tags`；没有世界生成与配方 JSON。
 
