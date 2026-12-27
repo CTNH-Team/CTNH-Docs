@@ -1,41 +1,44 @@
 # CTNH-MANA MODULE
 
 ## OVERVIEW
-CTNH-Mana 是 CTNH 的魔法内容模块，包根 `com.magicbee.ctnhmana`，mod id `ctnhmana`，338 个 Java 文件。承载 Botania / Blood Magic / Ars Nouveau / Apotheosis 集成、魔力驱动的 GTCEu 多方块、血魔法仪式适配、自定义物品与生物效果、客户端 Caduceus 轮盘 UI，以及「虚境(Zenith)」入侵事件系统。入口类：`CTNHMana`（`@Mod`）、`CTNHManaGTAddon`（`@GTAddon`，`addRecipes` / `removeRecipes`）、`CMConfig`；代理为 `common/CommonProxy` 与 `client/ClientProxy`（`ClientProxy extends CommonProxy`）。
+CTNH-Mana 是 CTNH 的魔法内容模块，包根 `com.magicbee.ctnhmana`，mod id `ctnhmana`，516 个 Java 文件。承载 Botania / Blood Magic / Ars Nouveau / Apotheosis 集成、魔力驱动的 GTCEu 多方块、血魔法仪式适配、自定义物品与生物效果、灵能光环、奥术精灵法杖与压缩球、亚尔夫海姆维度与世界生成、Create 虚境动力设备，以及「虚境(Zenith)」入侵与敌人。入口类：`CTNHMana`（`@Mod`）、`CTNHManaGTAddon`（`@GTAddon`，`addRecipes` / `removeRecipes`）、`CMConfig`；代理为 `common/CommonProxy` 与 `client/ClientProxy`（`ClientProxy extends CommonProxy`）。
 
 ## STRUCTURE
 源码根 `modules/CTNH-Mana/src/main/java/com/magicbee/ctnhmana/`（括号内为该域 Java 文件数）
 
 ```
-com.magicbee.ctnhmana/                        # 338 个 Java 文件
-├── CTNHMana / CTNHManaGTAddon / CMConfig     # mod 入口、GT addon、配置
-├── api/        (35)  效果(16)、配方条件(4)、自定义配方逻辑(6)、图案、机器 trait(3)、Botania 网络扩展
-├── client/     (46)  代理、轮盘(4)、模型(8)、Ponder(4+1+5)、渲染(19+1)、Zenith 客户端镜像
-├── common/     (125) 代理、多方块(31)、物品(8 子包)、实体(5+ai8+nav2+proj3)、GUI(7)、仓室(5+3)、仪式(2+6)
-├── data/       (55)  CMDatagen、ManaData、配方(35)、builder(11)、lang(3)、tags(2)、materials(1)
-├── event/      (16)  EventHandler(MOD 总线空标记) + 13 个 Forge 处理器 + 按键绑定 + Boss 池
-├── integration/(3)   emi(1)、jade(2)
-├── mixin/      (18)  ae2(2)、ars(4)、bloodmagic(4)、botania(6)、emi(1)、minecraft(1)
-├── networking/ (7)   CMNetworking + 6 个包
-├── registry/   (27)  19 个根类、items(1)、multiblock(5)、sounds(2)
+com.magicbee.ctnhmana/                        # 516 个 Java 文件（根目录 3 个）
+├── CTNHMana / CTNHManaGTAddon / CMConfig     # mod 入口、GT addon、配置（damageClamp / psionicAura）
+├── api/        (35)  效果(16)、配方条件(4)、自定义配方逻辑(6)、图案谓词、机器 trait(3)、宝石规则、Botania 网络扩展、Mixin 契约
+├── client/     (80)  代理、轮盘(4)、模型(13)、Ponder(11)、渲染(46，含 particle/1)、奥术法杖输入、亚尔夫海姆与虚境客户端表现
+├── common/     (222) 代理、光环(4)、多方块(34)、机器(8)、方块(21)、BE(15)、实体(31)、物品(39)、GUI(9)、仓室(8)、仪式(2+6)、世界(28)、事件(7)
+├── data/       (55)  CMDatagen、ManaData、ArcaneWandData、配方(46：顶层36 + builder/9 + utils/1)、lang(3)、tags(2)、materials(1)
+├── event/      (21)  MOD 空标记、按键绑定、Boss 池与 18 个事件处理器
+├── integration/(6)   emi(4)、jade(2)
+├── mixin/      (49)  ae2(7)、ars(4)、bloodmagic(4)、botania(5)、create(7)、embeddium(1)、emi(1)、forge(2)、minecraft(18)
+├── networking/ (13)  CMNetworking + 12 个数据包
+├── registry/   (29)  21 个根类、items(1)、multiblock(5)、sounds(2)
 └── utils/      (3)   CTNHManaUtils、EnvUtils、ModUtils
 ```
 
 细则：
-- `common/` 子包：`blockentity/{flower(7), machine(1)}`、`blocks(5)`、`capability(1)`、`entity/{ai(8), navigation(2), projectile(3)}`、`event/zenith(5)`、`gui(7)`、`item/{bloodmagicjade, bosssummoner, caduceus, dungeon, equipment, manafuelstick, manamachineupgrade, rune}`、`machine(3)`、`multiblock(31)`、`parts/{ManaHatches(3)}`、`ritual(2)`、`ritualtypes(6)`。
-- `data/recipe/` 顶层 35 个文件 = `CTNHManaGTAddon.addRecipes()` 直接调用的 33 个配方类 + `ManaRecipeRemoval` + 由 `SalvagingRecipes` 间接调用的 `RuneSalvagingRecipes`。
-- Mixin 配置 `src/main/resources/ctnhmana.mixins.json`：17 条目，refmap `mixins.ctnhmana.refmap.json`；`mixin/ars/StoredItemStackMixin` 源码已整体注释、未注册。
+- `common/` 子包：`aura/`(4)、`blockentity/{根7, flower/7, machine/1}`(15)、`blocks/`(21)、`capability/`(1)、`entity/{根15, ai/8, navigation/2, projectile/6}`(31)、`event/{DestructionSeason, zenith/6}`(7)、`flowerbox/`(1)、`gui/`(9)、`item/{根4, bloodmagicjade/1, bosssummoner/4, caduceus/2, dungeon/1, equipment/14, manafuelstick/1, manamachineupgrade/9, rune/3}`(39)、`kinetics/`(6)、`machine/{根5, miner/3}`(8)、`multiblock/`(34)、`parts/{根5, ManaHatches/3}`(8)、`ritual/`(2)、`ritualtypes/`(6)、`world/`(28)。
+- `data/recipe/` 顶层 36 个文件 = `CTNHManaGTAddon.addRecipes()` 直接调用的 33 个 `*Recipes` + `ManaRecipeRemoval` + 由 `SalvagingRecipes` 间接调用的 `RuneSalvagingRecipes` + 供 `ElementRitualAltar` / `RitualMatch` / EMI 读取 `ALL` 的 `ElementRitualRecipes`（不经 `addRecipes()` 注册）。
+- Mixin 配置 `src/main/resources/ctnhmana.mixins.json`：`mixins` 39 条目 + `client` 9 条目 = 48 条目，refmap `mixins.ctnhmana.refmap.json`；`mixin/ars/StoredItemStackMixin` 整体注释、未登记。
 
 ## WHERE TO LOOK
 | Concern | Location |
 |---------|----------|
 | mod 入口 / GT addon / 配置 | `CTNHMana.java`, `CTNHManaGTAddon.java`, `CMConfig.java` |
-| 生命周期与注册编排 | `common/CommonProxy.java`（机器/配方类型/条件泛型监听、材质、物品/方块/BE、创造栏、粒子、音效、网络、datagen、配置） |
-| 客户端编排 | `client/ClientProxy.java`（动态渲染注册、shader、物品属性、Ponder 插件、`ultra_mana_ingot` 烘焙模型包装） |
-| GT 配方增删 | `CTNHManaGTAddon.addRecipes()` → `data/recipe/*`；`removeRecipes()` → `data/recipe/ManaRecipeRemoval` + CTNH-Lib `RecipeRemovalHelper` |
-| 注册对象 | `registry/CM*`（`CMRegistrate`, `CMItems`, `CMBlocks`, `CMBlockEntities`, `CMEntities`, `CMMachines`, `CMMultiblockMachines`, `CMRecipeTypes`, `CMRecipeConditions`, `CMMobEffects`, `CMMaterials`, `CMTags`, `GTMaterialAddon` ...） |
-| 多方块与机器 | `common/multiblock/*`（31：`ManaMultiBlockMachine`, `BaseManaMultiBlockMachine`, `ManaReactor`, `HellForgeMachine`, `MysticSpire`, `ZenithMatrixMachine`, `EternalGarden` ...）、`common/machine/*`、`common/parts/*`、`registry/multiblock/*` |
+| 生命周期与注册编排 | `common/CommonProxy.java`（机器/配方类型/条件/维度标记泛型监听、Alfheim features/carvers/densities、材质、物品/方块/BE/实体、创造栏、`CMKinetics`、粒子、音效、网络、datagen、配置；`onCommonSetup` 注册偏移挖掘者区块校验与盆栽、`CMNetworking.init()`；`onFMLoadComplete` 注册 Blood Magic 祭坛组件） |
+| 客户端编排 | `client/ClientProxy.java`（动态渲染类型、维度特效与 shader、物品属性、Ponder 插件、`DreamTreeModel` / `UltraManaMistModel` 烘焙模型包装） |
+| GT 配方增删 | `CTNHManaGTAddon.addRecipes()` → `data/recipe/*`；`removeRecipes()` → `data/recipe/ManaRecipeRemoval` + 类型过滤 + CTNH-Lib `RecipeRemovalHelper` |
+| 注册对象 | `registry/CM*`（`CMRegistrate`, `CMItems`, `CMBlocks`, `CMBlockEntities`, `CMEntities`, `CMMachines`, `CMMultiblockMachines`, `CMRecipeTypes`, `CMRecipeConditions`, `CMMobEffects`, `CMMaterials`, `CMTags`, `CMDamageTypes`, `CMKinetics`, `GTMaterialAddon` ...） |
+| 多方块与机器 | `common/multiblock/*`（34：`ManaMultiBlockMachine`, `BaseManaMultiBlockMachine`, `ManaReactor`, `HellForgeMachine`, `MysticSpire`, `ZenithMatrixMachine`, `EternalGarden`, `SacredInstrumentMachine`, `ElementRitualAltar` ...）、`common/machine/*`（含 `SubspaceTunnelMachine`, `QuantumEndpoint`, `miner/DisplacementMiner`）、`common/kinetics/*`、`common/parts/*`、`registry/multiblock/*` |
 | 机器 trait 契约 | `api/machine/trait/{BTManaContainerTrait, MysticSpireManaTrait, ExtendedControlBusCircuitTrait}` |
+| 灵能光环 / 奥术精灵法杖 | `common/aura/*`、`common/item/equipment/ArcaneWandItem`、`data/ArcaneWandData`、`client/ArcaneWandInput`、`common/gui/ArcaneWandUi`、`event/PsionicAuraEvents` |
+| 亚尔夫海姆世界生成 | `common/world/*`（`Alfheim`, `LivingrockLayer`, `WorldTreeCollapse`, `ForgottenLand`, `ForgottenCity`, `BurialSite`, `DesertBasin` ...）、`registry/CMBlocks`、`registry/CMTagPrefixes`、`client/render/AlfheimSky` |
+| 虚境入侵 / 敌人 | `common/event/zenith/*`、`common/entity/{NullBody, NullInterference, Collapse, Collapser, ManaBee, WorldTreeHeart}`、`event/{NullDisguise, ShroudEntityEvents}`、`registry/CMDamageTypes`、`client/ZenithInvadeClient` |
 | 数据生成 / 静态数据 | `data/CMDatagen.java`, `data/ManaData.java`, `data/recipe/*`, `data/tags/*`, `data/lang/*` |
 | 客户端渲染 / 模型 / Ponder | `client/render/*`, `client/model/*`, `client/ponder/*` |
 | 网络与集成 | `networking/packets/CMNetworking.java`, `integration/{emi, jade}/*` |
@@ -44,33 +47,37 @@ com.magicbee.ctnhmana/                        # 338 个 Java 文件
 ## DOMAIN GUIDE ROUTING
 | Source area | Guide | Read before |
 |-------------|-------|-------------|
-| `api/**` | `ctnh-docs/references/CTNH-Mana/api/AGENTS.md` | 新增效果 / 配方条件 / 自定义配方逻辑 / 机器 trait |
-| `client/**` | `ctnh-docs/references/CTNH-Mana/client/AGENTS.md` | 改动渲染、模型、轮盘界面或 Ponder 场景 |
-| `common/**` | `ctnh-docs/references/CTNH-Mana/common/AGENTS.md` | 新增或修改多方块、机器、仓室、物品、实体、GUI、仪式 |
-| `data/**` | `ctnh-docs/references/CTNH-Mana/data/AGENTS.md` | 改动任意 `data/recipe/*`、配方移除、builder、tags 或 lang |
-| `event/**` | `ctnh-docs/references/CTNH-Mana/event/AGENTS.md` | 新增 Forge 事件处理器或效果副作用 |
+| `api/**` | `ctnh-docs/references/CTNH-Mana/api/AGENTS.md` | 新增效果 / 配方条件 / 自定义配方逻辑 / 机器 trait / 宝石规则 |
+| `client/**` | `ctnh-docs/references/CTNH-Mana/client/AGENTS.md` | 改动渲染、模型、轮盘、奥术法杖输入、Ponder 或维度/虚境表现 |
+| `common/**` | `ctnh-docs/references/CTNH-Mana/common/AGENTS.md` | 新增或修改光环、多方块、机器、仓室、物品、实体、GUI、仪式或世界生成 |
+| `data/**` | `ctnh-docs/references/CTNH-Mana/data/AGENTS.md` | 改动任意 `data/recipe/*`、配方移除、builder、tags、lang、`ManaData` 或 `ArcaneWandData` |
+| `event/**` | `ctnh-docs/references/CTNH-Mana/event/AGENTS.md` | 新增 Forge 事件处理器或效果/光环/虚境副作用 |
 | `integration/**` | `ctnh-docs/references/CTNH-Mana/integration/AGENTS.md` | 对接 EMI / Jade |
-| `mixin/**` | `ctnh-docs/references/CTNH-Mana/mixin/AGENTS.md` | 打补丁到 Botania / Blood Magic / Ars Nouveau / AE2 / EMI / MC |
+| `mixin/**` | `ctnh-docs/references/CTNH-Mana/mixin/AGENTS.md` | 打补丁到 Botania / Blood Magic / Ars Nouveau / AE2 / Create / Embeddium / EMI / Forge / MC |
 | `networking/**` | `ctnh-docs/references/CTNH-Mana/networking/AGENTS.md` | 新增或修改数据包 |
-| `registry/**` | `ctnh-docs/references/CTNH-Mana/registry/AGENTS.md` | 新增任何注册对象（物品/方块/BE/机器/配方类型/效果/音效） |
+| `registry/**` | `ctnh-docs/references/CTNH-Mana/registry/AGENTS.md` | 新增任何注册对象（物品/方块/BE/实体/机器/配方类型/效果/伤害类型/动力设备/音效） |
 | `utils/**` | `ctnh-docs/references/CTNH-Mana/utils/AGENTS.md` | 复用或新增工具类 |
 
 ## CONVENTIONS
 - **GTM 动态包**：GT/GMT 配方经 `CTNHManaGTAddon.addRecipes()` 注册为运行时动态数据包（`GTDynamicPackContents` / CTNH-Lib `CTNHDynamicDataPack`），`runData` 对其**不产出 JSON**；静态 `src/generated/resources` 只含 tags/lang/models/worldgen/非 GT 配方。验证方式为游戏内或 `ConfigHolder.dev.dumpRecipes`。
 - **注册对象优先**：引用物品/方块/流体**必须**用静态注册对象（`CMItems.X`, `CMBlocks.X`, `CMMaterials.X`, `GTMaterials.*`, `TagPrefix.ingot`, `AEItems.X`, `CBBlocks.X`, `CEItems.X`, `CABlocks.X`, `CTPPBlocks.X`），**禁止** `ResourceLocation` 字符串解析 + `ForgeRegistries` 查找；字符串 ID 仅限无注册对象的场景（上游 mod 专属 ID、配方 ID、tag key、维度 ID）。
-- **命名空间**：包名固定 `com.magicbee.ctnhmana`（不是 `com.moguang.ctnhmana`），注册对象统一 `CM` 前缀。
-- **配方移除走 CTNH-Lib**：`ManaRecipeRemoval.init()` 用 `RecipeRemovalHelper.remove(new RemoveFilter().id(...))` 批量删除精确 ID；类型/正则删除写在 `CTNHManaGTAddon.removeRecipes(Consumer<ResourceLocation>)` 内；本模块不得自建 `Consumer<ResourceLocation>` 删除循环或 `DataFilterPack`。
+- **命名空间**：包名固定 `com.magicbee.ctnhmana`，注册对象统一 `CM` 前缀。
+- **配方移除走 CTNH-Lib**：`ManaRecipeRemoval.init()` 用 `RecipeRemovalHelper.remove(new RemoveFilter().id(...))` 批量删除精确 ID；按类型删除写在 `CTNHManaGTAddon.removeRecipes(Consumer<ResourceLocation>)` 内；本模块不建 `Consumer<ResourceLocation>` 删除循环或 `DataFilterPack`。
 - **重注册改命名空间**：被删除配方即使重新注册也会被过滤，需经 `CTNHManaGTAddon.changeId(...)` 把 ID 改到 `ctnhmana` 命名空间。
-- **双语文本**：所有文案走 CTNH-Lib lang provider（`com.ctnhlang.CN` / `com.ctnhlang.EN` 注解或 `Lang#translate()`），不得硬编码中文文案。
+- **双语文本**：所有文案走 CTNH-Lib lang provider（`com.ctnhlang.CN` / `com.ctnhlang.EN` 注解或 `Lang#translate()`），不硬编码中文文案。
 - **魔改四面同步**：改动 Blood Magic / Botania / Ars Nouveau / Apotheosis 集成面时，同时检查配方 builder（`data/recipe/builder/<mod>/`）、mixin（`mixin/<mod>/`）、集成（`integration/`）、客户端包四处。
-- **注册编排集中**：全部注册流程写在 `common/CommonProxy` 与各 `CM*` 注册类；`event/EventHandler` 只是 MOD 总线空标记类，不承载注册逻辑。
+- **注册编排集中**：全部注册流程写在 `common/CommonProxy` 与各 `CM*` 注册类；`event/EventHandler` 是 MOD 总线空标记类，不承载注册逻辑。
+- **灵能光环**：每个服务端维度一份 `common/aura/PsionicAuraManager`（`SavedData`，名 `ctnhmana_psionic_aura`）；光环读写只在服务端主线程，由 `event/PsionicAuraEvents` 驱动区块加载/卸载与实体事件；衰减参数取 `CMConfig.INSTANCE.psionicAura`，多方块倍率由 `BaseManaMultiBlockMachine.refreshAuraSpeed()` 读取。
+- **虚境伤害**：虚境伤害经 `registry/CMDamageTypes` 的 `SHROUD` / `IS_SHROUD` tag 与 `shroud(...)` 构造；护甲与减伤由 `mixin/forge/ShroudDamageMixin`、`mixin/minecraft/ShroudArmorMixin` 识别该 tag。
 
 ## ANTI-PATTERNS
-- 恢复 `data/recipe/RecipeRemoval` 或使用 `DataFilterPack.removeRecipe*` / `Consumer<ResourceLocation>` 删除循环。
+- 在 `ManaRecipeRemoval` / `CTNHManaGTAddon.removeRecipes` 之外自建 `Consumer<ResourceLocation>` 删除循环，或使用 `DataFilterPack` 删除配方。
 - 在已有静态注册对象时用 `ResourceLocation.parse` + `ForgeRegistries` 查找。
 - 期望在 `src/generated/resources` 下找到 `addRecipes()` 产出的 GT 配方 JSON。
 - 把生命周期/注册编排塞回 `event/EventHandler`（空标记类）或 `CTNHMana` 入口类。
 - 在魔力容器上重新引入 BlockEntity 侧魔力字段，或让 `ManaMultiBlockMachine` 自己持有 `BTManaContainerTrait`（仓室 `ManaHatch` 才是归属方）。
+- 在 `common/aura` 之外读写区块光环，或在客户端决定光环衰减/刷新增益。
+- 绕过 `CMDamageTypes` 拼装虚境伤害，或忽略 `IS_SHROUD` tag。
 - 手改 `src/generated/resources`、`build/`、run 目录产物。
 
 ## COMMANDS
@@ -83,12 +90,13 @@ com.magicbee.ctnhmana/                        # 338 个 Java 文件
 GT 配方与配方移除必须在游戏内验证，或用 `ConfigHolder.dev.dumpRecipes` 转储。
 
 ## SCOPE
-仅覆盖 Mana 的魔法系统、多方块/机器、物品与实体、效果、集成与兼容 Mixin。核心 GT/registrate 基础设施与跨模块共享工具归 CTNH-Core / CTNH-Lib。
+仅覆盖 Mana 的魔法系统、多方块/机器、动力设备、物品与实体、效果、光环、世界生成、集成与兼容 Mixin。核心 GT/registrate 基础设施与跨模块共享工具归 CTNH-Core / CTNH-Lib。
 
 ## READ WHEN
-- 改动 `CTNHManaGTAddon`（增删配方、移除规则、tag prefix、element）
-- 改动 `data/recipe/*`、`data/recipe/builder/*`、`data/tags/*`、`data/lang/*`
-- 新增注册对象、多方块、机器、仓室、物品、实体或效果
+- 改动 `CTNHManaGTAddon`（增删配方、移除规则、tag prefix、element、worldgen layer/ore vein）
+- 改动 `data/recipe/*`、`data/recipe/builder/*`、`data/tags/*`、`data/lang/*`、`ManaData` 或 `ArcaneWandData`
+- 新增注册对象、多方块、机器、仓室、物品、实体、效果或伤害类型
+- 改动 `common/aura/*`、`common/world/*`、`common/kinetics/*`、`common/machine/*` 或 `client/` 表现
 - 改动任意 `mixin/<mod>/`、`integration/` 或 `networking/packets/`
 - 改动机器 trait（魔力容器、尖塔魔力、扩展总成电路）
 
@@ -100,7 +108,7 @@ GT 配方与配方移除必须在游戏内验证，或用 `ConfigHolder.dev.dump
 
 ## WORKFLOW
 1. 先读本文件与对应域的 `AGENTS.md`（见 DOMAIN GUIDE ROUTING）。
-2. 改动落在正确域：注册 → `registry/`，机器/多方块 → `common/multiblock/`，配方 → `data/recipe/`，渲染 → `client/render/`，事件 → `event/`。
+2. 改动落在正确域：注册 → `registry/`，机器/多方块 → `common/multiblock/`，配方 → `data/recipe/`，渲染 → `client/render/`，事件 → `event/`，光环/世界 → `common/world/`。
 3. 新增 GT 配方时先在 `CTNHManaGTAddon.addRecipes()` 接线，被删配方的重注册走 `changeId(...)`。
 4. 修改后跑 `spotlessApply` 与 `:modules:CTNH-Mana:build`；datagen/lang/Ponder 改动跑 `runData`。
 5. GT 配方与配方移除改动在游戏内验证，不要依赖 `runData` 产物。

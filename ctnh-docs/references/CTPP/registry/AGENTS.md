@@ -1,16 +1,16 @@
 # CTPP REGISTRY DOMAIN
 
 ## OVERVIEW
-CTPP 的 Registrate 注册面（12 个 Java 文件）：物品、方块、方块实体、机器、多方块、菜单、网络通道、配方类型与修饰符，以及 Create 材料与 GT 材料扩展。
+CTPP 的 Registrate 注册面（13 个 Java 文件）：物品（含市场硬币/单据）、方块、方块实体、机器（含交易机）、多方块、菜单、网络通道、配方类型与修饰符，以及 Create 材料与 GT 材料扩展。
 
 ## WHERE TO LOOK
 | Concern | Location |
 |---------|----------|
 | Registrate 根 | `registry/CTPPRegistration.java`, `registry/CTPPRegistrate.java` |
-| 物品 | `registry/CTPPItems.java`（`BASIC_MECHANISM`、`STEEL_MECHANISM` 与半成品、`DOUBLE_BLAZE_CAKE`、`CONTRAPTION_LOCATOR` / `CONTRAPTION_ASSEMBLER` / `CONTRAPTION_DISASSEMBLER`） |
+| 物品 | `registry/CTPPItems.java`（`BASIC_MECHANISM`、`STEEL_MECHANISM` 与半成品、`DOUBLE_BLAZE_CAKE`、`CONTRAPTION_LOCATOR` / `CONTRAPTION_ASSEMBLER` / `CONTRAPTION_DISASSEMBLER`；`init()` 调 `CTPPMarketItems.init()`）、`registry/CTPPMarketItems.java`（8 档硬币 `copper_coin`…`neutronium_coin`、`MARKET_TICKET`） |
 | 方块 | `registry/CTPPBlocks.java`（钢机壳、重型钢机壳、发电机线圈、反射镜、16 色工具箱、ULV–UHV 接线柱） |
 | 方块实体 | `registry/CTPPBlockEntities.java` |
-| 机器 | `registry/CTPPMachines.java`（`CARBON_BRUSHES`、`PLACEABLE_EMITTER[TIER_COUNT]` 等） |
+| 机器 | `registry/CTPPMachines.java`（`CARBON_BRUSHES`、`PLACEABLE_EMITTER[TIER_COUNT]`、`KINETIC_MARKET`、`MARKET[LV/MV]` 等；`registerMarketMachines()` 由 `init()` 调用） |
 | 多方块 | `registry/CTPPMultiblockMachines.java`（`SMASHING_FACTORY`、`KINETIC_GENERATOR`、`KINETIC_STEAM_TURBINE`、`SEAWEED_FARM`、`WINDMILL_CONTROL_CENTER`、`BOOM_OF_CREATE`、`BIG_DAM`；除 `BIG_DAM` 外均走 `CTPPRegistration.conditionalRegistration`） |
 | 配方类型 | `registry/CTPPRecipeTypes.java`（8 个 GT 类型；明细见模块主文档 RECIPE TYPES） |
 | 配方修饰符 | `registry/CTPPRecipeModifiers.java`（`KINETIC_PARALLEL`, `KINETIC_PERFECT_PARALLEL`） |
@@ -25,6 +25,8 @@ CTPP 的 Registrate 注册面（12 个 Java 文件）：物品、方块、方块
 - `CTPP.java` 构造函数经 `DistExecutor.unsafeRunForDist` 分流 `ClientProxy` / `CommonProxy`，随后调用 `CTPPEntityTypes.init()`。
 - `CTPPRegistration.REGISTRATE.registerRegistrate()` 在 `common/CommonProxy.init()` 中调用；机器、配方类型、配方条件分别经 `GTCEuAPI.RegisterEvent` 泛型监听器（`registerMachines` / `registerRecipeTypes` / `registerRecipeConditions`）注册。
 - `CTPPGTAddon.initializeAddon()` 初始化 `CTPPBlocks`、`CTPPBlockEntities`、`CTPPBlockMaps`，并注册 `MagnetPlacementHelper` 放置助手。
+- `CTPPMarketItems` 注册 8 个 `CoinItem`（模型复用 GTCEu 自带的 credit 贴图，按 `CoinDenomination` rank 对齐）与 `MARKET_TICKET`（模型谓词 `market_ticket_blank`）；`CoinDenomination.getItem()` 经 `CTPPMarketItems.getCoinItem()` 懒取，`CTPPItems.init()` 触发其注册。
+- `CTPPMachines.registerMarketMachines()` 注册 `KINETIC_MARKET`（LV 的 `KineticMachineDefinition`，扭矩取 `MainConfig.INSTANCE.gtmConfig.marketStressPerRpm`）与 `MARKET` 数组的 LV、MV 两个 `TradingMachine`；二者共用 `CTPPMachineModels.createMarketModel(boolean)` 模型。
 - `CTPPRecipeTypes.init()` 只启用 `MACERATOR_RECIPES` → `SMASHING_FACTORY_RECIPES` 的自动转换；`MIXER_RECIPES` → `KINETIC_MIXER_RECIPES` 的挂钩被注释掉，不要依赖。
 - `CTPPRecipeModifiers` 的两个修饰符只作用于 `KineticWorkableMultiblockMachine`，其他机器返回 `null`。
 - 材料走两条事件：`MaterialRegistryEvent` 创建 `ctpp` 材料注册表，`MaterialEvent` 调用 `CreateMaterials.init()`。
@@ -38,13 +40,13 @@ CTPP 的 Registrate 注册面（12 个 Java 文件）：物品、方块、方块
 适用于 `src/main/java/com/mo_guang/ctpp/registry`，以及顶层的 `CTPPEntityTypes.java`。
 
 ## READ WHEN
-- 新增或修改 CTPP 的物品、方块、BE、机器、多方块、材料或创造栏。
+- 新增或修改 CTPP 的物品、方块、BE、机器、市场交易机、多方块、材料或创造栏。
 - 新增配方类型、配方条件或配方修饰符。
 - 新增网络包注册或菜单注册。
 
 ## SOURCE OF TRUTH
 - `registry/CTPPRegistrate.java`、`registry/CTPPRegistration.java` 与 `CTPPGTAddon.java` 的挂钩顺序。
-- 生命周期以 `CTPP.java` 与 `common/CommonProxy.java` 为准。
+- 生命周期以 `CTPP.java` 与 `common/CommonProxy.java` 为准；市场物品/硬币以 `registry/CTPPMarketItems.java` 为准。
 
 ## WORKFLOW
 1. 定位该条目所属的注册类分组。

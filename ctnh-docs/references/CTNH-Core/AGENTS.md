@@ -1,7 +1,7 @@
 # CTNH-CORE MODULE
 
 ## OVERVIEW
-CTNH-Core 是 CTNH 整合包的核心模块，包根 `io.github.cpearl0.ctnhcore`，447 个 Java 文件。承载 GT/GregTech 机器实现（多元件多方块、发电机、动力机器）、材料与配方链、注册与数据生成、跨 mod 集成以及 Mixin 补丁。入口类：`CTNHCore`（mod 主类）、`CTNHCoreGTAddon`（GT addon，注册配方类型/材料/机器）、`CTNHConfig`（配置）；代理为 `CommonProxy` / `ClientProxy`。
+CTNH-Core 是 CTNH 整合包的核心模块，包根 `io.github.cpearl0.ctnhcore`，446 个 Java 文件。承载 GT/GregTech 机器实现（多元件多方块、发电机、动力机器）、材料与配方链、注册与数据生成、跨 mod 集成以及 Mixin 补丁。入口类：`CTNHCore`（mod 主类）、`CTNHCoreGTAddon`（GT addon，注册配方类型/材料/机器）、`CTNHConfig`（配置）；代理为 `CommonProxy` / `ClientProxy`。
 
 ## STRUCTURE
 源码根 `modules/CTNH-Core/src/main/java/io/github/cpearl0/ctnhcore/`（括号内为该域 Java 文件数）
@@ -13,8 +13,8 @@ ctnhcore/
 │                     data/material/{CTNHMaterialIconSet, CTNHMaterialIconType, CTNHPropertyKeys, CatalystProperty}；
 │                     gui/CTNHGuiTextures；jade/{MultithreadRecipeLogicProvider, MultithreadRecipeOutputProvider, ThreadStatusProvider}（整体注释停用）；
 │                     machine/feature/{IDigitalMiner, IDynamicCasing}；machine/multiblock/UnlimitedItemStackTransfer；recipe/DigitalMinerLogic
-├── client/     (35) ClientProxy, ClientUtil, ArkOfHomoInput；model/{ModelBase, ModelDefinition, TemplateModel, TurbineRotorModel}；
-│                     ponder/{CTNHCorePonderPlugin, CTNHCorePonderSceneBuilder, CTNHCorePonderScenes, CTNHCorePonderTags,
+├── client/     (36) ClientProxy, ClientUtil, ArkOfHomoInput；model/{ModelBase, ModelDefinition, TemplateModel, TurbineRotorModel}；
+│                     ponder/{CTNHCorePonderPlugin, CTNHCorePonderSceneBuilder, CTNHCorePonderScenes, CTNHCorePonderTags, PonderSpeedKeys,
 │                             Electric/{AssemblyLine, ChemicalPlant, Cleanroom, CokeOven, ComputationNetwork,
 │                                       DistillationTower, NeutronActivator, VoidMiner},
 │                             Kinetic/{Meadow, MechanicalExporter}, Misc/{Drum, WrenchUsage}, example/ChemicalReactorUi,
@@ -66,13 +66,13 @@ ctnhcore/
 │                     ForgeEventHandler, ProvidableNetEventHandler
 ├── integration/(5)   creatediesel/{DistillationCategoryLayout, GTBedrockOilBridge}；
 │                     emi/{CTNHCoreEmiPlugin, CTNHExtraEmiPlugin}；ftbessentials/AsyncRtpManager
-├── mixin/      (49)  按目标 mod 分组：aecs, apotheosis, ars_nouveau, avaritia, create, creatediesel, dategen,
+├── mixin/      (48)  按目标 mod 分组：aecs, apotheosis, ars_nouveau, avaritia, create, creatediesel, dategen,
 │                     eclipticseasons, eio, emi, ftbchunks, ftbessentials, gtceu(+orevein), javd,
 │                     mc, modernfix, ponder, tmrv, vintageimprovements；顶层 ChunkMixin, ChunkSerializerMixin, TagLoaderMixin
-├── registry/   (48) 注册中枢：CTNHRegistration/CTNHRegistrate, CTNHItems, CTNHBlocks, CTNHBlockEntities,
+├── registry/   (47) 注册中枢：CTNHRegistration/CTNHRegistrate, CTNHItems, CTNHBlocks, CTNHBlockEntities,
 │                     CTNHMultiblockMachines, CTNHRecipeTypes/Categories/Recipes/Conditions/Modifiers,
 │                     machines/{CTNHMachines, GTMachineModify, multiblock/*}, material/{CTNHMaterials, CTNHMaterialFlags,
-│                     CTNHMaterialBlocks, GTMaterialAddon}, ores/* (6), adventure/CTNHEnchantments, jade/CTNHJadePlugin（停用），
+│                     CTNHMaterialBlocks, GTMaterialAddon}, ores/* (5), adventure/CTNHEnchantments, jade/CTNHJadePlugin（停用），
 │                     sound/CTNHSoundEvents ...
 └── utils/      (9)  CTNHCelestialPower, CTNHCommonTooltips, CTNHMachineUtils, CTNHRecipeHelper, CoilTierHelper,
                      LayeredBiMap, MathUtils, OrientedItem, StructureUtils

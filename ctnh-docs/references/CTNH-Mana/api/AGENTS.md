@@ -40,7 +40,7 @@ api/
 - 物品/方块/流体引用必须用静态注册对象（`CMItems.X`, `CMBlocks.X`），不得字符串解析 + `ForgeRegistries` 查找。
 
 ## RECIPE LOGIC BOUNDARY
-本模块唯一的 `RecipeLogic` 子类是 `common/multiblock/ZenithMatrixMachine` 内的静态嵌套类 `ZenithMatrixRecipeLogic`。`api/recipe/customlogic/` 的 6 个类实现 `GTRecipeType.ICustomRecipeLogic`，只做配方匹配。约束以 `references/_architecture/AGENTS.md` §6 为准：
+`common/multiblock/ZenithMatrixMachine` 内的静态嵌套类 `ZenithMatrixRecipeLogic` 是本模块源码中唯一定义的 `RecipeLogic` 子类；`common/multiblock/CrossParallelManaMultiBlockMachine.createRecipeLogic()` 返回 CTNH-Lib 的 `CrossParallelRecipeLogic`。`api/recipe/customlogic/` 的 6 个类实现 `GTRecipeType.ICustomRecipeLogic`，只做配方匹配。约束以 `references/_architecture/AGENTS.md` §6 为准：
 
 - `RecipeLogic` 负责当前 recipe、工作状态、配方上下文，以及经 `ContentListMap.forEachEntry` 按 capability 顺序分发输出 tooltip。
 - 输出内容的解释属 `RecipeCapability` 自己的职责；**不要在 `RecipeLogic` 里加 capability 类型判断**。
