@@ -1,7 +1,7 @@
 # CTNH-ENERGY MODULE
 
 ## OVERVIEW
-CTNH-Energy（包 `tech.luckyblock.mcmod.ctnhenergy`）是 CTNH 的 AE2 × GT 能源桥接模块：把 EU 接入 ME 网络（EU 键类型与存储单元、EU P2P、量子计算机虚拟 CPU、ME 能源仓与能量分配），并扩展 AE2 样板编码（样板署名、电路样板、样板提供者逻辑）。共 187 个 Java 文件。入口类：`CTNHEnergy`（mod 主类）、`CTNHEnergyGTAddon`（GT addon）、`CEConfig`（配置）；代理为 `CommonProxy` / `ClientProxy`。
+CTNH-Energy（包 `tech.luckyblock.mcmod.ctnhenergy`）是 CTNH 的 AE2 × GT 能源桥接模块：把 EU 接入 ME 网络（EU 键类型与存储单元、EU P2P、量子计算机虚拟 CPU、ME 能源仓与能量分配），并扩展 AE2 样板编码与样板定位（样板署名、电路样板、样板提供者逻辑、合成状态 Shift+点击定位样板提供者）。共 189 个 Java 文件。入口类：`CTNHEnergy`（mod 主类）、`CTNHEnergyGTAddon`（GT addon）、`CEConfig`（配置）；代理为 `CommonProxy` / `ClientProxy`。
 
 ## STRUCTURE
 源码根 `modules/CTNH-Energy/src/main/java/tech/luckyblock/mcmod/ctnhenergy/`（括号内为该域 Java 文件数）
@@ -19,8 +19,9 @@ ctnhenergy/
 ├─ data/         (3)   CEDatagen, lang/（ChineseLangHandler, EnglishLangHandler）
 ├─ event/        (2)   ForgeEventHandler, ForgeClientEventHandler
 ├─ integration/  (9)   emi/ (4), jade/ (4), ldlib/ (1)
-├─ mixin/        (59)  上游 AE2 系列 / GTM / Omni 补丁 → mixin/AGENTS.md
-├─ network/      (2)   packets/QCOpenCPUMenuPacket, syncdata/AEKeyPayLoad
+├─ mixin/        (60)  上游 AE2 系列 / GTM / Omni 补丁 → mixin/AGENTS.md
+├─ network/      (3)   packets/QCOpenCPUMenuPacket, LocatePatternProviderPacket,
+│                      syncdata/AEKeyPayLoad
 ├─ registry/     (9)   AEMenus, CEBlocks, CEItems, CEMachines, CEMultiblock,
 │                      CENetWorking, CERecipeTypes, CECreativeModeTabs, CERegistrate
 └─ utils/        (11)  CEUtil, CEDrawHelper, CEPatternProviderTarget, MEConfigUtil,
@@ -43,13 +44,14 @@ ctnhenergy/
 | 样板署名 / 编码时间 | `common/pattern/PatternAuthorData` |
 | 电路样板 | `common/circuit/{CircuitPatternData, CircuitPatternService}`; `api/ICircuitPattern` |
 | 样板缓冲 | `common/machine/patternbuffer/MEPatternBuffer` |
+| 样板定位（Shift+点击合成状态条目） | `event/ForgeClientEventHandler.onCraftingStatusClick` → `network/packets/LocatePatternProviderPacket`（回包为 CTNH-Lib `BlockHighlightPacket`）；条目提示 `mixin/ae2/cpu/CraftingStatusTableRendererMixin`，EMI 点击放行 `mixin/ae2/emi/EmiAeBaseScreenStackProviderMixin` |
 | 量子计算机 | `common/quantumcomputer/{port,cpu,gui}`（虚拟 CPU 集群由 `common/quantumcomputer/port/QuantumComputerMENetworkPortBlockEntity` 创建，经 `mixin/ae2/cpu/CraftingServiceMixin` 接入 AE2）；多方块定义 `CEMultiblock.JIUZHANG_QUANTUM_COMPUTER` 与 `common/quantumcomputer/machine/QuantumComputerMultiblockMachine` 当前为整文件注释、未注册 |
 | 大型机器 | `common/multi/PowerSubstationMachine`（注册于 `registry/CEMultiblock.POWER_SUBSTATION`） |
 | 注册表 | `registry/{AEMenus, CEBlocks, CEItems, CEMachines, CEMultiblock, CENetWorking, CERecipeTypes, CECreativeModeTabs, CERegistrate}` |
 | 客户端 / 思索 | `client/ClientProxy`, `client/ponder/CTNHEnergyPonderPlugin` |
 | EMI / Jade / LDLib 集成 | `integration/emi/CEEMIPlugin`, `integration/jade/CTNHEnergyJadePlugin`, `integration/ldlib/CELDLibPlugin` |
 | 数据生成 | `data/CEDatagen` |
-| 网络包 | `network/packets/QCOpenCPUMenuPacket`, `network/syncdata/AEKeyPayLoad` |
+| 网络包 | `network/packets/{QCOpenCPUMenuPacket, LocatePatternProviderPacket}`, `network/syncdata/AEKeyPayLoad` |
 
 ## DOMAIN GUIDE ROUTING
 | Source area | Guide | Read before |
@@ -91,7 +93,7 @@ ctnhenergy/
 `modules/CTNH-Energy/src/main/java` 下全部包，以及同模块资源目录（`src/main/resources/ctnhenergy.mixins.json`、lang 等）。
 
 ## READ WHEN
-- 修改 ME↔EU 存储、能源仓、能量分配、量子计算机虚拟 CPU 或样板逻辑
+- 修改 ME↔EU 存储、能源仓、能量分配、量子计算机虚拟 CPU、样板逻辑或合成状态点击定位
 - 新增机器、仓室、菜单、网络包或注册表条目
 - 调整客户端思索、EMI / Jade / LDLib 集成
 - 新增或修改对上游 AE2 系列 / GTM / Omni 的 Mixin 补丁

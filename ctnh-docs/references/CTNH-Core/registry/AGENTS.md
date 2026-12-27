@@ -1,7 +1,7 @@
 # CTNH-CORE REGISTRY DOMAIN
 
 ## OVERVIEW
-Core 的 Registrate 注册面（48 个 Java 文件：根包 26 + 子包 22）：物品、方块、方块实体、创造栏、tags、模型、配方类型/修饰符/条件、GTCEu 机器与多方块、材料、矿石、流体矿脉、世界生成层与音效。GT/GCYM 机器的定义改写与精准装配线装在 `GTMachineModify`。
+Core 的 Registrate 注册面（47 个 Java 文件：根包 26 + 子包 21）：物品、方块、方块实体、创造栏、tags、模型、配方类型/修饰符/条件、GTCEu 机器与多方块、材料、矿石、流体矿脉、世界生成层与音效。GT/GCYM 机器的定义改写与精准装配线装在 `GTMachineModify`。
 
 ## STRUCTURE
 ```
@@ -20,7 +20,7 @@ registry/
 |-- machines/                  # CTNHMachines, GTMachineModify（LARGE_ASSEMBLER -> MultiblockComputationMachine + PRECISION_ASSEMBLY_RECIPES）
 |   `-- multiblock/            # GTNNMultiblocks, HyperPlasmaTurbineRegister, Mechanical, MultiblocksA/B/C, WindPowerArrayRegister；配方驱动多方块基类为 RecipeElectricMultiblockMachine 或其子类
 |-- material/                  # CTNHMaterialBlocks, CTNHMaterialFlags, CTNHMaterials, GTMaterialAddon
-|-- ores/                      # AetherOres, AlfheimOres, EndOres, NetherOres, OverworldOres, TwilightForestOres
+|-- ores/                      # AetherOres, EndOres, NetherOres, OverworldOres, TwilightForestOres
 `-- sound/                     # CTNHSoundEvents（easter_egg_clown）
 ```
 

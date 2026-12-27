@@ -1,7 +1,7 @@
 # CTNH-CORE CLIENT DOMAIN
 
 ## OVERVIEW
-客户端引导、模型、渲染器，以及 Core 自有的 Create Ponder 场景、tags 与插件（35 个 Java 文件）。
+客户端引导、模型、渲染器，以及 Core 自有的 Create Ponder 场景、tags、插件与播放控制按键（36 个 Java 文件）。
 
 ## STRUCTURE
 ```text
@@ -10,7 +10,7 @@ client/
 |-- ClientUtil.java
 |-- ArkOfHomoInput.java        # 战技输入拦截（Action 发往服务端）
 |-- model/                     # ModelBase, ModelDefinition, TemplateModel, TurbineRotorModel
-|-- ponder/                    # CTNHCorePonderPlugin, CTNHCorePonderSceneBuilder, CTNHCorePonderScenes, CTNHCorePonderTags
+|-- ponder/                    # CTNHCorePonderPlugin, CTNHCorePonderSceneBuilder, CTNHCorePonderScenes, CTNHCorePonderTags, PonderSpeedKeys
 |   |-- Electric/              # AssemblyLine, ChemicalPlant, Cleanroom, CokeOven, ComputationNetwork, DistillationTower, NeutronActivator, VoidMiner
 |   |-- Kinetic/               # Meadow, MechanicalExporter
 |   |-- Misc/                  # Drum, WrenchUsage（扳手用法）
@@ -27,6 +27,7 @@ client/
 |---------|----------|
 | 客户端引导 | `client/ClientProxy.java`, `client/ClientUtil.java` |
 | Ponder 插件/场景/tags | `client/ponder/CTNHCorePonderPlugin.java`, `CTNHCorePonderScenes.java`, `CTNHCorePonderTags.java` |
+| Ponder 播放按键 | `client/ponder/PonderSpeedKeys.java`（`FASTER` C 加速 / `SLOWER` X 减速 / `RESET` Z 复位，经 `Controller.ctnhcore$changeSpeed(delta)` 调档，实现在 `mixin/ponder/PonderUISpeederMixin`；`B` 键经 `ScreenOpener.openPreviousScreen` 返回上一界面；键位在 `ClientProxy.registerKeys(RegisterKeyMappingsEvent)` 注册，lang 在 `GTCEu.isDataGen()` 时经 `PonderSpeedKeys.registerLang()` 生成） |
 | Core Ponder 场景 | `client/ponder/Kinetic/`（Meadow, MechanicalExporter）, `client/ponder/Electric/`（AssemblyLine, ChemicalPlant, Cleanroom, CokeOven, ComputationNetwork, DistillationTower, NeutronActivator, VoidMiner）, `client/ponder/Misc/`（Drum, WrenchUsage） |
 | 蒸馏塔场景 | `client/ponder/Electric/DistillationTower.java`（`distillation_tower/building`、`distillation_tower/operation` 绑 `GTMultiMachines.DISTILLATION_TOWER`；`large_distillery/building` 同时绑 `GTMultiMachines.DISTILLATION_TOWER` 与 `GCYMMachines.LARGE_DISTILLERY`；搭建讲 3×3 底座、单一流体输入仓/维护仓、3~13 格高度与逐层单槽输出仓，运行讲按配方顺序逐层接管与缺仓丢产） |
 | 虚空采矿场场景 | `client/ponder/Electric/VoidMiner.java`（storyboard `void_miner`，绑 `MultiblocksA.VOID_MINER`；终端潜行右键一键搭建、ME 库存输入仓供 100,000 B 钻井液、输入总线编程电路 1、奇数轮 Pyrotheum 升温/偶数轮 Cryotheum 降温、0 K 起 1,000 mB 起步每轮 ×1.02 递增量与 24,000~24,999 K 保 16 倍产出、25,000 K 强制降温） |
@@ -51,7 +52,7 @@ client/
 - **组件绑定走 item tag**：直接组件用 `helper.forComponents(...)`；按物品 tag 绑定的用 `CTNHPonderItemTags.forItemTags(helper, datagenAnchor, List.of(tag))`——锚点只在 lang datagen 时登记，运行时场景挂到客户端同步到的 tag 成员（`CTNHPonderItemTags` 监听 `TagsUpdatedEvent` 后 `PonderIndex.reload()`）。`drum/common` 经 `ItemTags.DRUMS`（`ctnhcore:drums`，8 种 GT 桶：木/青铜/钢/铝/不锈钢/金/钛/钨钢）共用 `Drum::Common`，锚点 `GTMachines.STEEL_DRUM`；`wrench/common` 经 `CustomTags.CRAFTING_WRENCHES`，锚点铁扳手。`chemical_plant/common` 直接绑 `GTNNMultiblocks.CHEMICAL_PLANT` 的 7x7x7 塔体，该绑定组件与 storyboard 一一对应。
 - **Ponder 标签收组**：`PonderTagItemGroups.addItemTagGroup(helper, Misc, ItemTags.DRUMS)` 与 `(..., CustomTags.CRAFTING_WRENCHES)` 把 tag 成员加进 `Misc` 并折叠成一个索引条目（首个成员主显示，其余作物品变体）；`Misc` 的桶/扳手成员走这条路径，不要逐个 `helper.addToTag(Misc).add(id)`。其他标签的单个组件照常经 `addToTag` 逐个 `.add(id)`。
 - 三个 Ponder 标签都在 `CTNHCorePonderTags.register()` 经 `CTNHPonderTagHelper.registerTag(...)` 建，且都 `addToIndex()`：`MechanicalMultiblock`（`mechanical_multiblock`，图标 `Mechanical.MECHANICAL_PRESSOR`，收 5 台机械多方块）、`CTNHPonder`（`ctnhponder`，图标 `GTItems.COVER_WIRELESS_TRANSMITTER`，收焦化塔、蒸馏塔、大型分馏蒸馏厂、超净间、装配线、HPCA、网络交换机、中子活化器、化工厂、虚空采矿场、草甸、`example/ChemicalReactorUi` 与 `mechanical_exporter`）、`Misc`（`misc`，图标铁扳手，经 item tag 组收桶与合成扳手）。
-- Ponder 注册发生在 `ClientProxy.onClientSetupEvent()`（`PonderIndex.addPlugin(new CTNHCorePonderPlugin())`）；客户端 datagen 的语言提取在 `CommonProxy.gatherData()` 中经 `CTNHPonderLang.init(new CTNHCorePonderPlugin())` 完成。
+- Ponder 注册发生在 `ClientProxy.onClientSetupEvent()`（`PonderIndex.addPlugin(new CTNHCorePonderPlugin())`）；播放控制键在 `ClientProxy.registerKeys(RegisterKeyMappingsEvent)` 注册，速度/返回键事件由 `PonderSpeedKeys` 处理；客户端 datagen 的语言提取在 `CommonProxy.gatherData()` 中经 `CTNHPonderLang.init(new CTNHCorePonderPlugin())` 完成，`PonderSpeedKeys.registerLang()` 由插件在 `GTCEu.isDataGen()` 时调用。
 - 引用物品/方块/流体**必须**使用静态注册对象，**禁止** `ResourceLocation` 字符串解析 + `ForgeRegistries` 查找，除非该对象不存在。
 
 ## ANTI-PATTERNS
@@ -59,6 +60,7 @@ client/
 - 让仅客户端类从 common 构造路径可达。
 - 给每个桶/扳手变体各写一条 `forComponents(...)`，或逐个 `helper.addToTag(Misc).add(id)` 列 tag 成员；变体加进 `ItemTags.DRUMS` 或依赖 `CustomTags.CRAFTING_WRENCHES`，标签侧用 `PonderTagItemGroups.addItemTagGroup` 收组。
 - 重新引入 `LargeBottleRender`；应使用 `MultiblockFluidRendererTrait`。
+- 在场景或 mixin 中另做 Ponder 播放速度/返回键拦截；统一走 `client/ponder/PonderSpeedKeys`。
 - 在客户端输入类里做战技判定或直接施加伤害；`ArkOfHomoInput` 只发 `ArkOfHomoNetwork.Action`，判定与状态机在服务端 `common/item/ArkOfHomoCombat`，客户端只按服务端下发的 `FxEvent` 播特效。
 
 ## SCOPE
@@ -69,7 +71,7 @@ client/
 - 改动 Core 模型/图层注册。
 
 ## SOURCE OF TRUTH
-- `client/ClientProxy.java`（引导）、`client/ponder/CTNHCorePonderPlugin.java`（场景/tag 注册）。
+- `client/ClientProxy.java`（引导与键位注册）、`client/ponder/CTNHCorePonderPlugin.java`（场景/tag 注册）、`client/ponder/PonderSpeedKeys.java`（播放速度键与返回键）。
 - Ponder 语言提取：CTNH-Lib `CTNHPonderLang`，由 `common/CommonProxy.gatherData()` 接线。
 
 ## WORKFLOW
