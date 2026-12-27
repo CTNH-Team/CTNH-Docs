@@ -111,8 +111,9 @@ sceneId 的取名习惯、要讲的步骤，这些本来就不在代码里，搜
 3. **验证只认 datagen。** 改完跑 `:modules:<Module>:runData`，检查
    `src/generated/resources/assets/<modid>/lang/en_us.json` 与 `zh_cn.json` 中同一批 key **成对出现**。
    禁止手改 `src/generated/resources`。Ponder 没有运行时输出，datagen 产物就是可核验的回归面。
-4. **模块边界不可越。** 可复用构建器/文本助手只能留在 CTNH-Lib；场景、tag、插件、模块专属助手
-   （如 Energy 的 `AE2CablePonderHelper`、Mana 的 `PonderParticleUtil`）必须留在所属模块。
+4. **模块边界不可越。** 共享构建器、文本助手和 `AE2CablePonderHelper` 归 CTNH-Lib；场景、tag、插件、
+   模块专属助手（如 Mana 的 `PonderParticleUtil`）留在所属模块。分步展示 AE2 线缆时，每个场景复用一个
+   `AE2CablePonderHelper(scene, util)`，用 `showSectionAndConnect` / `hideSectionAndDisconnect` 更新连接。
 5. **客户端隔离。** 场景类、`*PonderPlugin`、`*PonderSceneBuilder` 只活在 client 侧，
    插件经 `ClientProxy` 在 `FMLClientSetupEvent` 里用 `PonderIndex.addPlugin(...)` 注册；
    语言抽取经 `CommonProxy.gatherData()` 的 `includeClient()` 分支调 `CTNHPonderLang.init(...)`。
