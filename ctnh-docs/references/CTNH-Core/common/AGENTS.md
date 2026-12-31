@@ -1,7 +1,7 @@
 # CTNH-CORE COMMON DOMAIN
 
 ## OVERVIEW
-Core 的（客户端 + 服务端）共享实现：CommonProxy、方块、方块实体、capability、附魔、实体、GUI、物品、机器、配方与世界处理。这是最大的域（129 个 Java 文件），以多方块机器层级为主。
+Core 的（客户端 + 服务端）共享实现：CommonProxy、方块、方块实体、capability、附魔、实体、GUI、物品、机器、配方与世界处理。这是最大的域（130 个 Java 文件），以多方块机器层级为主。
 
 ## STRUCTURE
 ```text
@@ -22,7 +22,7 @@ common/
 |-- machine/
 |   |-- cover/                    # CreativeEnergyCover
 |   |-- fermentation/             # FermentationMaterials, FermentationState（培养状态与营养换算）
-|   |-- multiblock/               # KineticElectricMultiblockMachine, LargeBottleMachine（MultiblockFluidRendererTrait）, MultiblockComputationMachine（attachTrait NetworkedComputationContainer）, SlaughterHouseMachine/FactoryMachine（attachTrait storage）
+|   |-- multiblock/               # AlfheimPortalMachine（DUMMY_RECIPES，32 EU/t 亚尔夫海姆单向传送门）, KineticElectricMultiblockMachine, LargeBottleMachine（MultiblockFluidRendererTrait）, MultiblockComputationMachine（attachTrait NetworkedComputationContainer）, SlaughterHouseMachine/FactoryMachine（attachTrait storage）
 |   |   |-- electric/             # 29 个顶层机器（含 multithread/ 与 rareearth/ 共 34 个 Java 文件）: WideParticleAccelerator, NeutronActivatorMachine, PlanetMiner, LargeDigitalMinerMachine, BlazeBlastFurnaceMachine（CoilMachineTrait）, FermentingTankMachine（CoilMachineTrait）, LargeFermentingTankMachine...
 |   |   |   |-- multithread/      # CNCAlloySmelter
 |   |   |   `-- rareearth/        # ProcessControlMachine, ProcessControlProfile, ProcessControlledCoilMultiblockMachine, ProcessControlledElectricMultiblockMachine
@@ -50,6 +50,7 @@ common/
 | GUI | `common/gui/`, `common/gui/terminal/`, `common/gui/widget/` |
 | 物品 | `common/item/`, `common/item/debug/` |
 | 电力多方块 | `common/machine/multiblock/electric/`（29 个顶层 + multithread + rareearth）—— 线圈走 `CoilMachineTrait` |
+| 亚尔夫海姆传送门 | `common/machine/multiblock/AlfheimPortalMachine.java`（`common/machine/multiblock/` 顶层多方块；5×5 微光活木原木门框加一个能源仓，消耗 32 EU/t 单向通往亚尔夫海姆；槽位需放入已定位的魔法坐标重定位器；结构形成时计算门洞范围，关闭/破坏时清理门面方块；注册于 `registry/CTNHMultiblockMachines.ALFHEIM_PORTAL_CONTROLLER`） |
 | 发电机多方块 | `common/machine/multiblock/generator/`（12） |
 | 动力多方块 | `common/machine/multiblock/kinetic/`（5） |
 | 机器部件 | `common/machine/multiblock/part/`（14） |

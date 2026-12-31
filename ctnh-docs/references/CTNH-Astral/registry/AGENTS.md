@@ -1,11 +1,11 @@
 # CTNH-ASTRAL REGISTRY DOMAIN
 
 ## OVERVIEW
-Astral 的注册面（21 个 Java 文件）：方块（星界 / 月球 / 火星世界生成方块与火箭部件、火箭燃料储罐）、物品、方块实体、菜单、单方块机器与多方块、环境类型与维度登记、火箭实体类型、音效与音乐、配方类型 / 条件 / 修饰符、创造模式标签页。
+Astral 的注册面（23 个 Java 文件）：方块（星界 / 月球 / 火星世界生成方块、月球矿脉矿块与火箭部件、火箭燃料储罐）、物品（含粗矿物品与矿机 / 勘探仪）、方块实体、菜单、单方块机器与多方块、环境类型与维度登记、火箭实体类型、音效与音乐、配方类型 / 条件 / 修饰符、创造模式标签页。
 
 ## STRUCTURE
 ```text
-registry/                                 # 共 21 个 Java 文件
+registry/                                 # 共 23 个 Java 文件
 ├── CABlocks.java, CAItems.java, CTNHBlockInfo.java, CACreativeModeTabs.java
 ├── CAEnvironments.java
 ├── CAMachines.java, CAMenus.java, CAMultiblocks.java
@@ -13,7 +13,7 @@ registry/                                 # 共 21 个 Java 文件
 ├── CARecipeTypes.java, CARecipeConditions.java, CARecipeModifiers.java
 ├── CARegistrate.java
 ├── sound/     (3)  CAMusics, CASoundDefinitionsProvider, CASoundEvents
-└── worldgen/  (3)  AstralBlocks, MarsBlocks, MoonBlocks
+└── worldgen/  (5)  AstralBlocks, AstralOreBlocks, AstralOreItems, MarsBlocks, MoonBlocks
 ```
 
 ## WHERE TO LOOK
@@ -22,10 +22,13 @@ registry/                                 # 共 21 个 Java 文件
 | Registrate 根 | `registry/CARegistrate.java`（继承 CTNH-Lib `CNRegistrate`，提供 `movingEntity(...)`） |
 | 方块构建辅助 | `registry/CABlocks.java`（`createStoneLikeBlock` / `createLogLikeBlock` / `createSandLikeBlock` / `createFlowerBlock` / `createTallGrassBlock` / `createDoublePlantBlock`） |
 | 星界方块 | `registry/worldgen/AstralBlocks.java`（`ASTRAL_LOG`, `ASTRAL_STONE`, `ASTRAL_COBBLESTONE`, `ASTRAL_SAND`, `ASTRAL_SAPLING`, `BLUE_FLOWER`, `PINK_FLOWER`, `ASTRAL_GRASS`, `ASTRAL_TALL_GRASS`；`ASTRAL_DIRT` / `ASTRAL_GRASS_BLOCK` 字段在此声明） |
-| 月球方块 | `registry/worldgen/MoonBlocks.java`（地质冰块与斜长岩、`MOON_SAND` / `MOONLIGHT_SAND` / `LUMINOUS_MOON_SAND`、`MOONLIGHT_CRYSTAL` / `LAYERED_MOONLIGHT_CRYSTAL`、硅晶系列 `IRIDESCENT_SILICON_CRYSTAL` / `SILICON_CRUST` / `SILICON_GRAVEL` / `SILICON_BRECCIA` / `BUDDING_SILICON_CRYSTAL` / 三档硅晶芽 / `SILICON_CRYSTAL`） |
+| 月球方块 | `registry/worldgen/MoonBlocks.java`（地质冰块与斜长岩、玄武岩系列 `MOON_BASALT` / `MOON_VESICULAR_BASALT` / `MOON_FRACTURED_BASALT` / `MOON_COOLED_BASALT` / `MOON_THERMAL_BASALT` / `DEEP_MOON_BASALT` / `DEEP_MOON_VESICULAR_BASALT` / `DEEP_MOON_FRACTURED_BASALT`（`MOON_THERMAL_BASALT` 为 `MagmaBlock`，lightLevel 3；玄武岩方块 blockstate 四向旋转）、`MOON_SAND` / `MOONLIGHT_SAND` / `LUMINOUS_MOON_SAND`、`MOONLIGHT_CRYSTAL` / `LAYERED_MOONLIGHT_CRYSTAL`、硅晶系列 `IRIDESCENT_SILICON_CRYSTAL` / `SILICON_CRUST` / `SILICON_GRAVEL` / `SILICON_BRECCIA` / `BUDDING_SILICON_CRYSTAL` / 三档硅晶芽 / `SILICON_CRYSTAL`） |
 | 火星方块 | `registry/worldgen/MarsBlocks.java`（火星岩 / 风化层 / 苔藓 / 干冰 / 玄武岩、星门框架 / 柱 / 核心 / 折光棱镜、遗迹机器、火星橡木系列） |
 | 额外泥土与草方块 | `registry/CTNHBlockInfo.java`（静态块给 `AstralBlocks.ASTRAL_DIRT`、`AstralBlocks.ASTRAL_GRASS_BLOCK` 赋值，掉落走 `api/loot/LootBuilder`） |
-| 物品 | `registry/CAItems.java`（辅助方法；`init()` 未注册任何物品，注册内容全为注释） |
+| 矿脉矿块 | `registry/worldgen/AstralOreBlocks.java`（`OreKind × OreGrade` 的带 `HOST` 状态矿块、按 `MoonVein` 的基岩矿块与 `depleted` 变体；`legacyBedrock` / `normalizeScan`） |
+| 粗矿物品 | `registry/worldgen/AstralOreItems.java`（`poorRaw` / `richRaw` `TagPrefix`；`raw` / `crushed` / `product`；`MissingMappingsEvent` 重映射） |
+| 勘探仪与基岩矿机物品 | `common/ore/PlanetMiningTools.java`（`PROSPECTOR`, `DRILL_I`～`DRILL_IV`，由 `registerTagPrefixes` 中的 `PlanetMiningTools.init()` 注册） |
+| 物品 | `registry/CAItems.java`（辅助方法；`init()` 未注册任何物品，注册内容全为注释；实际物品注册在 `AstralOreItems`、`PlanetMiningTools` 与各机器 / 火箭类） |
 | 环境类型与维度登记 | `registry/CAEnvironments.java`（`ATMOSPHERE` / `TEMPERATURE` / `CORROSION` / `RADIATION`，气体标识 `OXYGEN` / `NITROGEN` / `CARBON_DIOXIDE`，`registerDimension` / `registerBiomeModifier` / `registerClimateSource` / `registerBlockTemperature`） |
 | 单方块机器 | `registry/CAMachines.java`（`OXYGEN_ENRICHER`，MV / HV / EV 三档） |
 | 多方块 | `registry/CAMultiblocks.java`（`ROCKET_ASSEMBLY_PLATFORM`，9 宽 × 7 高 × 11 深图案，外壳 `AllBlocks.ANDESITE_CASING`，框架 `GTMaterials.StainlessSteel`） |
@@ -41,9 +44,10 @@ registry/                                 # 共 21 个 Java 文件
 
 ## CONVENTIONS
 - 注册类沿用 `CA` 前缀；创造模式标签页在 `CABlocks` / `CAMachines` / `CAMultiblocks` 的静态块里通过 `REGISTRATE.creativeModeTab(() -> CACreativeModeTabs.MACHINE)` 绑定。
-- **初始化入口分层**：`CTNHAstralGTAddon.registerTagPrefixes()` 依次调用 `CABlocks.init()`（内部 `AstralBlocks.init()` → `MarsBlocks.init()` → `MoonBlocks.init()` → `CARocketBlocks.init()` → `CARocketBlockEntities.init()`）、`CAItems.init()`、`CTNHBlockInfo.init()`、`CATagPrefixes.init()`；`registerElements()` 调 `CAElements.init()`；`addRecipes()` 调 `CARecipes.init(provider)`。其余注册走 `CommonProxy.init()`（环境、背景辐射、网络、音效、附魔、医疗条件、伤害类型、创造标签、世界生成、实体类型、菜单）与 `CommonProxy.registerMachines(...)`（`CAMachines.init()` → `CAMultiblocks.init()`）；`CommonProxy.registerMaterials(MaterialEvent)` 调 `CAMaterials.init()` → `GTMateralAdjust.init()` → `RocketFuelTypes.init()`。
-- **`CTNHBlockInfo` 的赋值职责**：`ASTRAL_DIRT` / `ASTRAL_GRASS_BLOCK` 在 `AstralBlocks` 中只声明字段，实际创建在 `CTNHBlockInfo` 的静态块里完成，因此 `CTNHBlockInfo.init()` 必须排在 `CABlocks.init()` 之后、`CATagPrefixes.init()` 之前（`AstralBlocks.ASTRAL_STONE` 是矿脉 prefix 的基块）。
-- **战利品表**：需要精准采集派发的方块用 `api/loot/LootBuilder.createSingleItemTableWithSilkTouch(block, itemLike)`（`AstralBlocks` / `MoonBlocks` / `CTNHBlockInfo`）；普通方块用 `RegistrateBlockLootTables::dropSelf`。
+- **初始化入口分层**：`CTNHAstralGTAddon.registerTagPrefixes()` 依次调用 `CABlocks.init()`（内部 `AstralBlocks.init()` → `MarsBlocks.init()` → `MoonBlocks.init()` → `CARocketBlocks.init()`（内部调用 `CARocketBlockEntities.init()`））、`CAItems.init()`、`AstralOreItems.init()`、`AstralOreBlocks.init()`、`PlanetMiningTools.init()`、`CTNHBlockInfo.init()`、`CATagPrefixes.init()`；`registerElements()` 调 `CAElements.init()`；`addRecipes()` 调 `CARecipes.init(provider)`。其余注册走 `CommonProxy.init()`（环境、背景辐射、网络、音效、附魔、医疗条件、伤害类型、创造标签、世界生成、实体类型、菜单）与 `CommonProxy.registerMachines(...)`（`CAMachines.init()` → `CAMultiblocks.init()`）；`CommonProxy.registerMaterials(MaterialEvent)` 调 `CAMaterials.init()` → `GTMateralAdjust.init()` → `RocketFuelTypes.init()`。
+- **`CTNHBlockInfo` 的赋值职责**：`ASTRAL_DIRT` / `ASTRAL_GRASS_BLOCK` 在 `AstralBlocks` 中只声明字段，实际创建在 `CTNHBlockInfo` 的静态块里完成，因此 `CTNHBlockInfo.init()` 必须排在 `CABlocks.init()` 与 `AstralOreBlocks.init()` 之后、`CATagPrefixes.init()` 之前（`AstralBlocks.ASTRAL_STONE` 是矿脉 prefix 的基块）。
+- **矿块与粗矿注册**：`AstralOreBlocks.init()` 为每个 `OreKind` × `OreGrade` 注册带 `HOST` 属性与方块状态的 hosted 矿块（`POOR` / `NORMAL` / `RICH` 打 `BlockTags.MINEABLE_WITH_PICKAXE` 与 `Tags.Blocks.ORES`，掉落 `AstralOreItems.raw(kind, grade)`），再按 `MoonVein` 注册 `BEDROCK` 与 `DEPLETED` 基岩矿块（`Blocks.BEDROCK` 属性、`noLootTable`、`PushReaction.BLOCK`）；矿块模型以 `assets/ctnhastral/models/block/planetary_ore.json` 为父模板，按 `kind.material().getMaterialIconSet()` 分 `block/ore/`、`block/ore/fine/`、`block/ore/quartz/` 目录，hosted 矿块物品带 `HOST` 模型与 `material().getLayerARGB(0)` tint。`AstralOreItems` 以 GT `TagPrefix` 生成 `poor_raw_%s` / `rich_raw_%s` 物品（`hasOreProperty` 条件），`raw(material, grade)` / `crushed(material, grade)` / `product(kind, grade, stage)` 供矿块掉落、钻机与研磨配方共享。
+- **战利品表**：需要精准采集派发的方块用 `api/loot/LootBuilder.createSingleItemTableWithSilkTouch(block, itemLike)`（`AstralBlocks` / `MoonBlocks` / `CTNHBlockInfo`）；普通方块用 `RegistrateBlockLootTables::dropSelf`；矿块例外，`AstralOreBlocks` 为 hosted 矿块写入直接掉落 `AstralOreItems.raw(kind, grade)` 的 `LootTable`，基岩矿块 `noLootTable`。
 - **机器绑定配方类型的时机**：`CAMultiblocks` 的 `ROCKET_ASSEMBLY_PLATFORM` 与 `CAMachines` 的 `OXYGEN_ENRICHER` 都直接引用 `CARecipeTypes` 常量，改动配方类型 id 会同时影响注册与配方生成。
 - **火箭部件元数据**：`CARocketBlocks` 在 `STATS` 里按 `CTNHAstral.id(name)` 存 `RocketPartStats(thrust, fuelCapacity, dryMassKg, engineEfficiency)`；组装平台通过 `getStats(block)`（内部 `BuiltInRegistries.BLOCK.getKey(block)` 反查键）读取，新增部件必须走 `registerThruster(...)` / `registerFuelTank(...)` → `registerRocketPart(...)` 才能进入统计。
 - **燃料储罐注册**：`registerFuelTank(name, cnName, capacity, dryMassKg)` 创建 `RocketFuelTankBlock` 并把物品形态指定为 `RocketFuelTankItem`（保存罐内流体 NBT），掉落实走 `RegistrateBlockLootTables::dropSelf`、`BlockTags.MINEABLE_WITH_PICKAXE`；两种储罐共用 `assets/ctnhastral/models/block/rocket_fuel_tank/hv_rocket_fuel_tank.json` 与同一个方块实体类型 `CARocketBlockEntities.ROCKET_FUEL_TANK`，容量在方块实体构造时按 `CARocketBlocks.getStats(state.getBlock()).fuelCapacity()` 决定。
@@ -60,18 +64,23 @@ registry/                                 # 共 21 个 Java 文件
 - 在 `CATagPrefixes.init()` 之前引用矿脉 prefix，或让 `AstralBlocks.ASTRAL_STONE` 早于 `CABlocks.init()` 求值。
 - 改动 `ASTRAL_DIRT` / `ASTRAL_GRASS_BLOCK` 的创建位置后不检查 `CTNHBlockInfo.init()` 在 GT addon 钩子里的次序。
 - 在 `CAEnvironments` 里重复登记同一维度 / 群系 / 气候源 / 方块温度源（会抛 `IllegalArgumentException`）。
+- 为 `AstralOreBlocks` 的矿块手写 blockstate / 模型 / 掉落表，绕过其 `register` 中的 `HOST` 状态与 `planetary_ore` 模板。
+- 在 `AstralOreItems` 之外为粗矿物品另建 `TagPrefix` 或手写 lang；粗矿前缀与 `poor_raw_%s` / `rich_raw_%s` 本地化统一在 `AstralOreItems`。
+- 绕过 `AstralOreBlocks.normalizeScan` 让分级矿块 ID 直接出现在 GTM 标准矿脉视图。
 
 ## SCOPE
 适用于 `src/main/java/com/ctnh/ctnhastral/registry` 及其子包。
 
 ## READ WHEN
-- 新增或修改 Astral 方块、物品、方块实体、菜单、机器、多方块、火箭部件、燃料储罐、实体类型、音效或环境登记。
+- 新增或修改 Astral 方块、矿块、粗矿物品、物品、方块实体、菜单、机器、多方块、火箭部件、燃料储罐、实体类型、音效或环境登记。
 - 新增配方类型、条件或修饰符。
+- 调整 `AstralOreBlocks` / `AstralOreItems` 的矿块状态、掉落或粗矿前缀。
 
 ## SOURCE OF TRUTH
 - `registry/CARegistrate.java` 与 `CTNHAstralGTAddon.java` / `CommonProxy.init()` 的钩子顺序。
 - 环境登记集合：`registry/CAEnvironments.java`。
 - 火箭部件统计：`registry/CARocketBlocks.java` 的 `STATS` 与 `RocketPartStats`。
+- 矿块与粗矿：`registry/worldgen/{AstralOreBlocks, AstralOreItems}.java`；矿机与勘探仪物品：`common/ore/PlanetMiningTools.java`。
 
 ## WORKFLOW
 1. 先确定条目属于哪个注册类分组（世界生成方块 / 火箭部件 / 燃料储罐 / 菜单 / 机器 / 音效 / 环境 ...）。

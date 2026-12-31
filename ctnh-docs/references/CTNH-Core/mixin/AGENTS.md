@@ -42,7 +42,7 @@ mixin/
 | Apotheosis / Ars / Avaritia | `mixin/apotheosis/`, `mixin/ars_nouveau/`, `mixin/avaritia/` |
 | FTB Chunks / FTB Essentials / JAVD / TMRV | `mixin/ftbchunks/`, `mixin/ftbessentials/`, `mixin/javd/`, `mixin/tmrv/` |
 | ModernFix 动态资源 | `mixin/modernfix/SimpleItemModelViewMixin.java`（`mixin.perf.dynamic_resources` 下 `SimpleItemModelView` 只按 `Direction` 选 quad；对 `IMachineBlock` 重定向 `isCorrectDirectionForType` 返回 `true`，让视图返回包裹模型自身的 quad，恢复 GT 机器物品朝向） |
-| Ponder UI 增强 | `mixin/ponder/PonderUISpeederMixin.java`（实现 `PonderSpeedKeys.Controller`；Z 复位、X 减速、C 加速的 1..10 倍速档，额外补 tick 场景并在底部渲染 `Nx` 与 `X-`/`C+` 提示）；B 键返回上一界面由 `client/ponder/PonderSpeedKeys.java` 经 `ScreenOpener.openPreviousScreen` 处理 |
+| Ponder UI 增强 | `mixin/ponder/PonderUISpeederMixin.java`（实现 `PonderSpeedKeys.Controller`；Z 复位、X 减速、C 加速的 1..10 倍速档，上限取 CTNH-Lib `PonderPlayback.MAX_SPEED`，额外 tick 经 `PonderPlayback.advance(scene, extraTicks)` 推进，并在底部渲染 `Nx` 与 `X-`/`C+` 提示）；B 键返回上一界面由 `client/ponder/PonderSpeedKeys.java` 经 `ScreenOpener.openPreviousScreen` 处理 |
 | Datagen mixin | `mixin/dategen/` |
 | 区块重载 | `mixin/ChunkMixin.java`, `mixin/ChunkSerializerMixin.java`, `mixin/TagLoaderMixin.java` |
 | FTB Essentials accessor | `mixin/mc/ServerChunkCacheAccessor.java`（供 `integration/ftbessentials/AsyncRtpManager` 使用） |

@@ -25,7 +25,7 @@ client/
 ## WHERE TO LOOK
 | Concern | Location |
 |---------|----------|
-| 客户端代理 | `client/ClientProxy.java` |
+| 客户端代理 | `client/ClientProxy.java`（构造函数调用 `CTPPPartialModels.init()`；`onClientSetup()` 注册 `CTPPPonderPlugin`、方块实体渲染器、市场应力影响与 `ItemProperties`） |
 | Ponder 插件 / 场景 / 标签 | `client/ponder/`（10 个类；`electric/` 与 `kinetic/` 两组场景） |
 | Ponder 场景注册（storyboard → 场景方法 + tag） | `client/ponder/CTPPPonderScenes.java`, `client/ponder/CTPPPonderTags.java` |
 | 思索对象的物品成员 | `data/tags/ItemTags.java` 的 `KINETIC_INPUT_HATCHES` / `KINETIC_OUTPUT_HATCHES`，由 `CTPPPonderScenes` 经 `CTNHPonderItemTags`、`CTPPPonderTags` 经 `PonderTagItemGroups` 消费 |
@@ -41,7 +41,7 @@ client/
 | 工具箱 UI | `client/toolbox/`（5 个类：客户端状态、按键、叠加层、轮盘界面、主界面） |
 | 接线柱客户端选线 | `client/terminal/{TerminalClientSelection, TerminalClientSelectionEvents}.java` |
 | 提示 tooltip | `client/MagnetTooltipHandler.java`, `client/TerminalWireTooltipHandler.java` |
-| 部件模型 | `client/CTPPPartialModels.java` |
+| 部件模型 | `client/CTPPPartialModels.java`（`CARBON_BRUSHES_COIL` / `GENERATOR_COIL`；`init()` 由 `ClientProxy` 构造函数调用，供 Flywheel 在 `ModelEvent.RegisterAdditional` 阶段收集） |
 
 ## PONDER SCENES
 storyboard 位于 `src/main/resources/assets/ctpp/ponder/<scene>/common.nbt`；`CTPPPonderScenes.register()` 把 storyboard 绑到机器/方块组件与物品 tag 成员，`PonderIndex.addPlugin(new CTPPPonderPlugin())` 在 `ClientProxy.onClientSetup()` 注册，客户端 lang 提取经 `CommonProxy.gatherData()` 的 `CTNHPonderLang.init(new CTPPPonderPlugin())`。
@@ -64,6 +64,7 @@ storyboard 位于 `src/main/resources/assets/ctpp/ponder/<scene>/common.nbt`；`
 
 ## CONVENTIONS
 - 客户端类不得进入 common 的构造路径；`CTPP.java` 经 `DistExecutor` 只在客户端创建 `ClientProxy`。
+- 部件模型在 `ClientProxy` 构造函数中经 `CTPPPartialModels.init()` 完成初始化，早于 `onClientSetup()` 的 setup 队列；Flywheel 在 `ModelEvent.RegisterAdditional` 阶段收集部件模型，`CARBON_BRUSHES_COIL` / `GENERATOR_COIL` 两个静态部件模型常量在该阶段前声明。
 - Ponder 场景经 `CTNHPonderLang.init(new CTPPPonderPlugin())` 在 `CommonProxy.gatherData()` 的 `includeClient()` 分支做 lang 提取。
 - 思索对象的物品成员经 tag 取：`CTNHPonderItemTags.forItemTags(helper, anchor, tags)` 在 `GTCEu.isDataGen()` 时用 lang datagen 锚点（`CTPPMachines.KINETIC_INPUT_BOX[GTValues.HV]`）注册，运行时组件取 `ItemTags.KINETIC_INPUT_HATCHES` / `KINETIC_OUTPUT_HATCHES` 的客户端同步成员；客户端收到 tag 包（`TagsUpdatedEvent` 的 `CLIENT_PACKET_RECEIVED`）或登出后 `CTNHPonderItemTags` 重算成员并 `PonderIndex.reload()`。
 - `PonderTagItemGroups.addItemTagGroup(helper, KineticHatch, tag)` 把 tag 成员并入思索标签 `KineticHatch`，在标签页把同组成员折叠为一个条目、以变体切换；场景绑定由 `CTPPPonderScenes` 独立完成。

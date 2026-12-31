@@ -1,11 +1,11 @@
 # CTNH-ASTRAL COMMON DOMAIN
 
 ## OVERVIEW
-Astral 的共享启动与实现核心（58 个 Java 文件）：`CommonProxy` 与 `CAFluidInteractions`、世界生成方块实现类、真空密封附魔、火箭实体与火箭组装 / 发射 / 跨维度转移、火箭燃料储罐 / 燃料加注界面 / 燃料类型与飞行物理、供氧机、类型化环境模型（`environment/`）、天体定义与传送器（`universe/`）、网络通道（`network/`）、医疗条件桥与背景辐射接入（`medical/`）、氧气消费规则（`oxygen/`）、航天常量与物理（`space/`）。
+Astral 的共享启动与实现核心（63 个 Java 文件）：`CommonProxy` 与 `CAFluidInteractions`、世界生成方块实现类、真空密封附魔、火箭实体与火箭组装 / 发射 / 跨维度转移、火箭燃料储罐 / 燃料加注界面 / 燃料类型与飞行物理、供氧机、月球矿脉与基岩矿储量（`ore/`）、类型化环境模型（`environment/`）、天体定义与传送器（`universe/`）、网络通道（`network/`）、医疗条件桥与背景辐射接入（`medical/`）、氧气消费规则（`oxygen/`）、航天常量与物理（`space/`）。
 
 ## STRUCTURE
 ```text
-common/                                    # 共 58 个 Java 文件
+common/                                    # 共 63 个 Java 文件
 ├── CommonProxy.java, CAFluidInteractions.java
 ├── block/           (9) AstralFlowerBlock, AstralGrass, AstralGrassBlock, AstralTallGrassBlock,
 │                        AstralSaplingBlock, MarsSaplingBlock, MoonlightCrystalBlock,
@@ -23,6 +23,7 @@ common/                                    # 共 58 个 Java 文件
 ├── menu/            (1) RocketFuelMenu
 ├── network/         (5) CANetwork, C2SRequestTemperaturePacket, C2STeleportToBodyPacket,
 │                        S2COpenCelestialScreenPacket, S2CTemperaturePacket
+├── ore/             (5) MoonVein, OreGrade, OreKind, PlanetMiningTools, PlanetReserves
 ├── oxygen/          (1) OxygenMachineRules
 ├── recipe/          (1) OxygenCondition
 ├── rocket/          (1) RocketFuelHandler
@@ -62,6 +63,9 @@ common/                                    # 共 58 个 Java 文件
 | 跨维度落点 | `common/universe/{CelestialEntityTeleporter, CelestialTeleportTargets, CelestialTeleporter, DirectCelestialTeleporter, OrbitCelestialTeleporter}.java` |
 | 航天常量 | `common/space/CASpaceConstants.java`（`ORBIT_ALTITUDE = 1000.0D`, `LAUNCH_COUNTDOWN = 200`） |
 | 世界生成方块类 | `common/block/`（星辉草木、火星树苗、月辉晶石、硅晶母岩、火箭燃料储罐） |
+| 月球矿脉类型与品位 | `common/ore/{MoonVein, OreGrade, OreKind}.java`（`select` / `inclusion`、`crushedCount()`、`material()`） |
+| 基岩矿储量账本 | `common/ore/PlanetReserves.java`（`record` / `mine` / `remaining` / `composition` / `ready` / `hasBedrock`） |
+| 勘探仪与基岩矿机 | `common/ore/PlanetMiningTools.java`（`PROSPECTOR`, `DRILL_I`～`DRILL_IV`, `addRecipes`） |
 
 ## CONVENTIONS
 - **启动顺序**：`CommonProxy.init()` 依次调 `CAEnvironments.init()`、`AstralRadiationBackground.register()`、`CANetwork.init()`，挂 `GTRecipeType` / `MachineDefinition` / `RecipeConditionType` 泛型监听（分别转发 `CARecipeTypes.init()`、`CAMachines.init()` + `CAMultiblocks.init()`、`CARecipeConditions.init()`），注册 `CASoundEvents.SOUND_EVENTS` 与 `CAEnchantments.Enchantments`，调 `CAMedicalConditions.init()`、`CADamageTypes.init()`、`CACreativeModeTabs.init()`、`CAWorldgen.init(eventBus)`、`CARocketEntityTypes.init()`、`CAMenus.init()`，最后 `REGISTRATE.registerRegistrate()` 并挂 `CNLANG` / `ProviderType.LANG` 语言处理器。新增钩子要放在依赖它的注册之前。
@@ -75,6 +79,9 @@ common/                                    # 共 58 个 Java 文件
 - **氧气 / 燃烧规则**：`OxygenMachineRules.hasRequiredAtmosphere(machine)` 在正面外侧取 `PlanetEnvironmentService` 快照：总压 ≥ `MIN_COMBUSTION_PRESSURE = 0.2F` 且氧分压 ≥ `MIN_COMBUSTION_OXYGEN = 0.16F`；非 `ServerLevel` 直接返回 `true`。
 - **氧气条件**：`OxygenCondition extends RecipeCondition<OxygenCondition>`，`perTick()` 为 `true`，`testCondition` 在 `ConfigHolder.INSTANCE.gameplay.hazardsEnabled` 关闭时直接放行，否则交给 `OxygenMachineRules.hasRequiredAtmosphere(recipeLogic.getMachine())`；类型注册在 `CARecipeConditions.OXYGEN`。工具提示文案来自 `@CN` / `@EN` 注解的 `Lang` 字段。
 - **供氧机**：`OxygenEnricherMachine extends SimpleTieredMachine`，进口仓 `setFilter` 只接受 `GTMaterials.Oxygen`；`isActive() && isWorkingEnabled()` 时每 20 tick 经 `getOffsetTimer() % 20` 续期 40 tick 的排放：范围 `12 + tier × 4`，密封体积上限 `min(8192, max(256, range² × 4))`，向六个方向播种对可通行空间做 FloodFill，取最大密封集；增量固定为 +8 K 温度与 0.21 atm 总压 / 0.21 氧分压。密封集为空时退化为 `EnvironmentEmission.Sphere(range)`。`onUnload` / `onMachineRemoved` 调 `cease` 撤销。
+- **月球矿脉类型与品位**：`MoonVein` 为三矿物组合（`minerals` 有序表），`select(PlanetVeinLayout.Sample)` 按 `sample.grade()` 取主矿物阈值（`RICH` 80、`NORMAL` 60、其余 45），`roll < 90` 选次矿物、否则微量元素；`inclusion(siteId, x, z)` 在矿点中心行（`dz == 0` 且 `dx` 在 -1～1）固定输出三矿物，其余按 `TerrainNoise.unit(...)` 的 60 / 30 / 10 权重；`OreKind.material()` 在需要时才解析 GT 材料（材料注册晚于方块注册）。`OreGrade.crushedCount()`：`POOR` 1、`NORMAL` 2、`RICH` 3、`BEDROCK` / `DEPLETED` 0。
+- **基岩矿储量账本**：`PlanetReserves extends SavedData`，每维度一份，SavedData 键 `ctnhastral_planet_reserves`；`record(level, id, chunkX, chunkZ, counts, rooted)` 把矿物 × 品位的快照合并到矿藏，`ready(level, id, site.size()²)` 要求全部矿藏区块集齐，`composition` 返回权重副本，`remaining` 按储量换算基础开采次数，`mine` 按 `STAGES` 阈值抽取阶段产物并以 `COST = {20, 16, 12, 5}` 扣减储量，储量耗尽时经 `deplete` 把基岩矿块替换为 `AstralOreBlocks.depleted(...)`；账本只在服务端线程读写（`get` 在非服务端线程抛 `IllegalStateException`）。
+- **勘探仪与基岩矿机**：`PlanetMiningTools.Prospector`（`planetary_prospector`，耐久 512）只在月球生效，右键勘探当前区块矿点并把 `mining.ctnhastral.*` 文案与 `vein.ctnhastral.<vein.id>` 发到聊天栏；`Drill` 的 `bedrock_drill_1`～`bedrock_drill_4` 只开采月球最低层基岩矿石或其正上方 `Blocks.BEDROCK`，校验站点、基岩补丁位置与 `ready` 后调用 `PlanetReserves.mine(level, site.id(), pos, tier)`，冷却 `24 - tier × 4` tick、耐久 `512 × tier`；`addRecipes(consumer)` 生成 `PROSPECTOR` 与四档钻机的 `ASSEMBLER_RECIPES` 配方（HV / EV / IV / LuV 材料分级）。
 - **附魔**：`VacuumSealEnchantment` 是 `Rarity.VERY_RARE` 的四槽护甲附魔，注册 id `ctnhastral:vacuum_seal`（`CAEnchantments.VACUUM_SEAL`），`isTradeable()` 为 `false`、`isTreasureOnly()` 为 `true`，成本区间 165～200；`hasFullEnchant(entity)` 要求玩家全部护甲槽都带该附魔（创造 / 旁观直接通过）。
 - **火箭实体**：`RocketContraptionEntity.create(Level, Contraption, Vec3)` 无控制器，内部走 `createDetached(level, contraption, persistenceAnchor, pivot)`；`getController()` 返回 `null`，`setPersistenceAnchor()` 只把 `controllerPos` 当作惰性锚点以满足 `SimpleRotatingContraptionEntity` 的序列化要求。`ensureSeatsRegistered()` 按 `SeatBlock` 自动补登记座位。
 - **燃料类型与物理模型**：`RocketFuelTypes` 的内置表给出 `GTMaterials.Diesel`（12 MJ/kg、850 kg/桶、tier 0）、`GTMaterials.RocketFuel`（20 MJ/kg、950 kg/桶、tier 1）、`CAMaterials.Starlight`（45 MJ/kg、1100 kg/桶、tier 5）、`CAMaterials.Starmetal`（110 MJ/kg、1800 kg/桶、tier 5）；带 `ctnhastral:rocket_fuel/tierN` 标签的流体按等级默认热值 / 密度参与计算。`CASpaceTiers` 的 tier 只作推荐档位展示，不做放行限制。`RocketPhysics` 把任务拆成升空（`ascentDeltaV`：`sqrt(g·R)` + 爬升 + 大气阻力）、转移（`transferDeltaV`：绕日霍曼转移，`TRANSFER_FACTOR = 1.40`）、降落（`landingDeltaV`：`sqrt(g·R)` × `LANDING_FACTOR = 0.60`，目标大气最多减免 `LANDING_ATMOSPHERE_ASSIST = 0.35`）三段，整体按 `DELTA_V_SCALE = 0.55` 缩放；推进剂质量用齐奥尔科夫斯基公式反解，有效排气速度 `sqrt(2·η·H)`。
@@ -115,6 +122,9 @@ common/                                    # 共 58 个 Java 文件
 - 在 `MedicalConditionEventHandler` 中直接推进辐射医疗条件；辐射统一走 `AstralRadiationBackground` 注册的本底 provider。
 - 在 `common/` 内用物品 / 方块 ID 字符串反查注册对象，而非 `CABlocks.*` / `CAItems.*` / `CAMaterials.*` 等静态对象。
 - 在机器侧直接改环境基准或缓存环境快照；来源只提交增量，合成只经 `PlanetEnvironmentService`。
+- 在服务端线程之外读写 `PlanetReserves` 的 SavedData；储量登记与开采一律走 `record` / `mine`。
+- 绕过 `PlanetReserves.ready` 开采未探明完整的矿藏，或在 `PlanetReserves` 外直接改写矿藏权重 / `spent`。
+- 在 `MoonVein` 中缓存 `OreKind.material()` 结果，或用字符串 ID 反查 GT 材料而不用 `OreKind.material()` / `AstralOreItems`。
 - 在 `FMLLoadCompleteEvent` 之后注册 `EnvironmentType` 或静态群系修饰。
 - 在服务端分支之外调用 `setRocketStats` / `setRocketLaunchState`。
 
@@ -127,9 +137,11 @@ common/                                    # 共 58 个 Java 文件
 - 修改火箭燃料储罐、燃料加注界面、燃料类型表或 Δv / 燃料消耗模型。
 - 修改环境类型、环境合成顺序、排放生命周期、医疗条件阈值或背景辐射接入。
 - 新增网络包或天体传送路径。
+- 修改月球矿脉、基岩矿储量账本、勘探仪或基岩矿机。
 
 ## SOURCE OF TRUTH
 - `common/CommonProxy.java` 与 `CTNHAstral.java`。
+- 月球矿脉与储量：`common/ore/{MoonVein, OreGrade, OreKind, PlanetReserves, PlanetMiningTools}.java`；矿脉布局与矿化在 `data/worldgen/ore/*`。
 - 火箭转移与降落：`common/event/{RocketDimensionTravelHandler, CelestialTravelHandler}.java`, `common/entity/RocketContraptionEntity.java`, `common/machine/multiblock/RocketAssemblyPlatformMachine.java`。
 - 火箭燃料：`common/space/{RocketPhysics, RocketFuelTypes, CASpaceTiers}.java`, `common/rocket/RocketFuelHandler.java`, `common/block/RocketFuelTankBlock.java`, `common/blockentity/RocketFuelTankBlockEntity.java`, `common/menu/RocketFuelMenu.java`。
 - 环境系统：`common/environment/**` 与 `registry/CAEnvironments.java`。
