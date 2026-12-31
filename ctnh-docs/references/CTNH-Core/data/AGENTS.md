@@ -13,7 +13,7 @@ data/
 |-- machines/                     # GTNNMachines
 |-- materials/                    # 25 个材料集：BauxiteProcessingMaterials、BoronChainMaterials、GoldChainMaterials、NaquadahMaterials、PlatinumLineMaterials、RareEarthMaterials、SecondMaterials、SpecialMaterials、WetWareLineMaterials、ZrHfSeparationMaterials ...
 |-- tags/                         # CTNHBiomeTagsProvider, CTNHEntityTypeTagsProvider, CTNHExtraBlockTagsProvider, CTNHExtraFluidTagsProvider, CTNHExtraItemTagsProvider, ItemTags, StoneTags, TagClearHelper
-|-- worldgen/                     # CTNHBiomeModifiers
+|-- worldgen/                     # CTNHBiomeModifiers（remove_worldgen_ores / remove_ancient_debris 与 worldgen_removal_biomes / worldgen_removal_ores 可选移除 tag）
 `-- recipe/
     |-- CTNHCoreRecipeAddition.java  # addRecipes() 分发根
     |-- RecipeRemoval.java           # 只登记 ID 过滤规则（通用过滤在 CTNH-Lib）
@@ -50,11 +50,11 @@ data/
 | 木材机器配方 | `data/recipe/wood/` |
 | 迁移/脚本配方 | `data/recipe/migrated/` |
 | 修改他 mod 配方 | `data/recipe/modmodify/`, `data/recipe/modmodify/omnicells/` |
-| Mana 桥接配方 | `data/recipe/mana/` |
+| Mana 桥接配方 | `data/recipe/mana/`（`MiscManaRecipes` 的烹饪锅配方与 `MANA_REACTOR_RECIPES` 锭转换、`DigesterRecipes`, `TwistedFusionRecipes`） |
 | 生成的配方 Java | `data/recipe/generated/` |
 | 配方辅助 | `data/recipe/utils/` |
 | 材料 | `data/materials/`（25 个材料集）, `data/CTNHMaterialFlags.java` |
-| Tags/世界生成 | `data/tags/`, `data/worldgen/` |
+| Tags/世界生成 | `data/tags/`, `data/worldgen/`（`CTNHBiomeModifiers` 写出 `ctnhcore:remove_worldgen_ores` / `ctnhcore:remove_ancient_debris` 与 `ctnhcore:worldgen_removal_biomes` / `ctnhcore:worldgen_removal_ores`） |
 | 物品/方块 tag provider | `data/tags/ItemTags.java`（含 `DRUMS`）、`data/tags/StoneTags.java`，由 `CTNHCoreDatagen` 的 `ProviderType.ITEM_TAGS` / `BLOCK_TAGS` 接线 |
 
 ## CONVENTIONS
@@ -65,6 +65,7 @@ data/
 - 配方删除：`data/recipe/RecipeRemoval.java` 只登记过滤规则（`id`/`idRegex`/`mod`/`type`/`not`/`or`），通用过滤与 `RecipeManager.apply()` 注入由 CTNH-Lib `RecipeRemovalHelper`（`mixin/RecipeManagerApplyMixin`）提供，Core 侧不重复实现。动态配方刻意不过滤。GT 配方删除的 id 含配方类型路径（GT `FinishedRecipe#getId()` 为 `gtceu:<recipeType>/<name>`），按 `gtceu:centrifuge/<name>`、`gtceu:shaped/<name>` 这类完整 id 登记。
 - 覆写 GTCEu 工作台配方经 `VanillaRecipeHelper.addShapedRecipe`：它会给 id 自动补配方类型前缀（`shaped/`），所以传 `CTNHCore.id("crafttable/<name>")` 这类不含前缀、且与 `RecipeRemoval.gtceuRemovals()` 删除的 `gtceu:shaped/<name>` 不重名的值（如 ULV 机器外壳、LV 热力离心机）。同一产物不同来源的配方 id 必须唯一，否则 Forge provider 以 `Duplicate recipe ignored with ID` 丢弃后注册的那条；`PrimitiveKineticAgeRecipes` 的焦炉砖与焦黑砖两条烧炼各自用独立 id。
 - 引用物品/方块/流体**必须**使用静态注册对象（`GTMaterials.Iron`, `CTNHBlocks.*`, `TagPrefix.ingot`, `AEItems.X` 等），**禁止** `ResourceLocation` 字符串解析 + `ForgeRegistries` 查找，除非该对象不存在。见模块主文档 CONVENTIONS。
+- `MiscManaRecipes`：烹饪锅配方（`cooking/miracle_preserves`、`cooking/collapse_layer_pancake`、`cooking/iridescent_candy`）经 `CookingPotRecipeBuilder.save(provider, id)` 写出；`registerIngotConversions` 为 9 种材料（`Gold`、`Silver`、`Copper`、`Iron`、`Steel`、`Cupronickel`、`RedstoneAlloy`、`Aluminium`、`Manganese`）两两配对生成 `MANA_REACTOR_RECIPES` 锭转换（1 锭→1 锭、跳过同种，共 72 条），输出由 `circuitMeta(i + 1)` 按数组下标选定，带 `ZenithCondition(true, "GT", 1)`、不消耗 `ExtraBotanyBlocks.dimensionCatalyst`、`VA[MV]`、20 tick。
 - `CreateRecipeTypes` 的 mechanicalTier 换算为 `Math.min(GTUtil.getTierByVoltage(EUt), 5)`，适用于 MECHANICAL_PRESSOR/MIXER/CENTRIFUGE/SIFTER/LATHE。
 - 铝土矿材料：`IMPURE_SODIUM_ALUMINATE_SOLUTION` 公式 `(TiO2)(?)+4NaAl(OH)4+nH2O`、`PURE_SODIUM_ALUMINATE_SOLUTION` `NaAl(OH)4+H2O`、`RED_MUD` `(TiO2)(Fe(OH)3)(?)+nH2O`、`SODIUM_HYDROXIDE_BAUXITE` `(TiO2)(?)(Al2O3)2+4NaOH+nH2O` 等；lang 键 `impure/pure_sodium_aluminate_solution`。
 - AlumiumChain 离心电压：绿蓝宝石/蓝宝石/红宝石 `VA[HV]`，硅/镁 `VA[MV]`。

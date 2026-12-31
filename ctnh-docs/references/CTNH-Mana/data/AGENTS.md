@@ -1,12 +1,12 @@
 # CTNH-MANA DATA DOMAIN
 
 ## OVERVIEW
-`data/` 是 CTNH-Mana 的数据层（55 个 Java 文件）：datagen 接线、`ManaData` 与 `ArcaneWandData` 两份 `SavedData`、GT/跨 mod 配方源与 builder、配方移除清单、tag 与双语 lang、材料定义。
+`data/` 是 CTNH-Mana 的数据层（57 个 Java 文件）：datagen 接线、`ManaData` 与 `ArcaneWandData` 两份 `SavedData`、`AbundanceProject` 丰饶献祭进度、`HyperlinkDestinations` 跨维度航点表、GT/跨 mod 配方源与 builder、配方移除清单、tag 与双语 lang、材料定义。
 
 ## STRUCTURE
 ```text
 data/
-├── ArcaneWandData.java, CMDatagen.java, ManaData.java
+├── AbundanceProject.java, ArcaneWandData.java, CMDatagen.java, HyperlinkDestinations.java, ManaData.java
 ├── lang/                      # 3: AHCCRuneLang, ChineseLangHandler, EnglishLangHandler
 ├── materials/                 # 1: BotaniaMaterials
 ├── recipe/                    # 46: 顶层 36 + builder/9 + utils/1
@@ -33,9 +33,11 @@ data/
 | 跨 mod builder | `data/recipe/builder/{botania(5), bloodmagic(2), apotheosis(2)}` + `data/recipe/utils/BotaniaIngredients` |
 | 条件与自定义逻辑（被配方引用） | `api/recipe/condition/*`、`api/recipe/customlogic/*` |
 | datagen 接线 | `data/CMDatagen.java`：`REGISTRATE.addLangProcessor()` 后接 `LANG`→`EnglishLangHandler`、`CNLANG`→`ChineseLangHandler`、`FLUID_TAGS`→`FluidTypeTags`、`ITEM_TAGS`→`ItemTags` |
-| SavedData（世界魔法状态） | `data/ManaData.java`（名 `ctnhmana_manadata`）：`PATHS = List.of("BT", "BM", "ARS", "GT")` 存 `ManaLevel`；`isZenithOpen` / `setZenithOpen`、`getBooleanTag` / `setBooleanTag`；`getShroudContactLevel()` 取 `GT` 路线 0..5，`hasInstrumentDiffuser()` / `hasAwakenedMachineSoul()` 由 `GT` 等级 >= 2 判定 |
+| SavedData（世界魔法状态） | `data/ManaData.java`（名 `ctnhmana_manadata`）：`PATHS = List.of("BT", "BM", "ARS", "GT")` 存 `ManaLevel`；`isZenithOpen` / `setZenithOpen`、`getBooleanTag` / `setBooleanTag`；共鸣表经 `resonanceOwner()` 统一读写主世界这份数据，`get()` 返回只读视图，`ChangeLevel(String, int)` 写入主世界表；`getShroudContactLevel()` 取 `GT` 路线（空表时 -1，否则夹到 0..5），`hasInstrumentDiffuser()` / `hasAwakenedMachineSoul()` 由 `GT` 等级 >= 2 判定，`hasIndustrialBroadcaster()` 由 `GT` 等级 >= 4 判定；`abundance` 字段承载 `AbundanceProject` 并随 `ManaData` 持久化 |
+| 丰饶献祭进度 | `data/AbundanceProject.java`（常量 `TYPES` = 20、`PER_TYPE` = 10 万、`GOAL` = 200 万）：`start()` / `started()` / `total()` / `amounts()` / `complete()` 与 `offer(Item, int, boolean simulate)`；按注册物品统计，单种上限 10 万、总量上限 200 万，`offer` 只计入实际收下部分并跳过 NBT 差异；进度由 `AbundanceHatch` 与 `ShroudUi` 读写 |
+| SavedData（超链接航点） | `data/HyperlinkDestinations.java`（名 `ctnhmana_hyperlink_destinations`，存放在主世界、所有维度共用）：`Set<GlobalPos>` 只保存坐标；`Destination.hasLinkedCard()` 标记有效机器；`update(MetaMachine)` / `remove(MetaMachine)` / `remove(ServerLevel, BlockPos)` 在服务端主线程维护航点；`navigate(ServerPlayer)` 从快照随机抽取已绑定卡片的机器并寻找附近安全落点，单次最多加载 3 个冷区块，传送失败不消耗目标 |
 | SavedData（法杖状态） | `data/ArcaneWandData.java`（名 `ctnhmana_arcane_wands`，所有维度读写主世界这一份）：`bind` / `remaining` / `startCooldown` / `finishCooldowns` 管理按玩家与技能 ID 的冷却；`unlockVersion` / `unlockWands` / `unlockAllWands` 管理个人与全局解锁计数 |
-| tag 与 lang | `data/tags/ItemTags.java`（元素、符文阶级、尖塔升级、`APOTHEOSIS_GEMS`）、`data/tags/FluidTypeTags.java`（`BLOOD`）、`data/lang/{EnglishLangHandler, ChineseLangHandler, AHCCRuneLang}` |
+| tag 与 lang | `data/tags/ItemTags.java`（元素、`TIER1_RUNES`..`TIER5_RUNES` 符文阶级、尖塔升级、`APOTHEOSIS_GEMS`）、`data/tags/FluidTypeTags.java`（`BLOOD`）、`data/lang/{EnglishLangHandler, ChineseLangHandler, AHCCRuneLang}` |
 | 材料 | `data/materials/BotaniaMaterials.java`（配合 `registry/CMMaterials` 与 `registry/GTMaterialAddon`） |
 
 ## CONVENTIONS
@@ -46,6 +48,9 @@ data/
 - `ITEM_TAGS` / `FLUID_TAGS` 用 `addOptional(ForgeRegistries.…getKey(...))` 写入，新增 tag 常量放 `registry/CMTags`。
 - `ElementRitualRecipes.ALL` 是元素仪式匹配（`RitualMatch`）与 EMI 展示的唯一数据源；新增/调整仪式只改该表。
 - `ManaData` 的通用标志走 `TAG_ZENITH_OPEN` / `tags`，`ArcaneWandData` 的冷却与解锁经其公开方法读写，调用方不直接改内部 `CompoundTag`。
+- 共鸣表由 `resonanceOwner()` 统一落到主世界 `ManaData`，虚境之门开启状态与丰饶献祭进度仍按维度保存；跨维度读取共鸣走 `get()` 或 `getShroudContactLevel()`，不要直接遍历各维度存档。
+- `HyperlinkDestinations` 只存 `GlobalPos`、不持有机器、区块或玩家引用；机器增删与拔卡通过 `update` / `remove` 维护航点，传送选点只读主世界这份表并通过 `Destination.hasLinkedCard()` 复核机器状态。
+- `AbundanceProject.offer` 同时承担模拟与结算：`simulate=true` 不修改进度，实际结算只增加实际接收的数量，上限与种类约束由项目自身维护。
 
 ## ANTI-PATTERNS
 - 使用 `DataFilterPack.removeRecipeType` / `removeRecipe`，或自建 `Consumer<ResourceLocation>` 删除循环。
@@ -62,10 +67,10 @@ data/
 ## READ WHEN
 - 编辑任意 `data/recipe/*`、`data/recipe/builder/*`、`ElementRitualRecipes` 或 `ManaRecipeRemoval`。
 - 新增/修改 tag 或双语 lang 条目。
-- 新增材料或改动 `ManaData` / `ArcaneWandData` 的持久化字段与方法。
+- 新增材料或改动 `ManaData` / `ArcaneWandData` / `AbundanceProject` / `HyperlinkDestinations` 的持久化字段与方法。
 
 ## SOURCE OF TRUTH
-- `com.magicbee.ctnhmana.data` 目录树与 `CTNHManaGTAddon.addRecipes()` / `removeRecipes()` / `changeId(...)`。
+- `com.magicbee.ctnhmana.data` 目录树与 `CTNHManaGTAddon.addRecipes()` / `removeRecipes()` / `changeId(...)`；`data/ManaData.java`、`data/AbundanceProject.java`、`data/HyperlinkDestinations.java`。
 - CTNH-Lib 的 `tech.vixhentx.mcmod.ctnhlib.data.recipe.RecipeRemovalHelper`（`RemoveFilter` 语义以此为准）。
 
 ## WORKFLOW

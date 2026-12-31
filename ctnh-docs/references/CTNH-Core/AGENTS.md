@@ -1,7 +1,7 @@
 # CTNH-CORE MODULE
 
 ## OVERVIEW
-CTNH-Core 是 CTNH 整合包的核心模块，包根 `io.github.cpearl0.ctnhcore`，446 个 Java 文件。承载 GT/GregTech 机器实现（多元件多方块、发电机、动力机器）、材料与配方链、注册与数据生成、跨 mod 集成以及 Mixin 补丁。入口类：`CTNHCore`（mod 主类）、`CTNHCoreGTAddon`（GT addon，注册配方类型/材料/机器）、`CTNHConfig`（配置）；代理为 `CommonProxy` / `ClientProxy`。
+CTNH-Core 是 CTNH 整合包的核心模块，包根 `io.github.cpearl0.ctnhcore`，453 个 Java 文件。承载 GT/GregTech 机器实现（多元件多方块、发电机、动力机器）、材料与配方链、注册与数据生成、跨 mod 集成以及 Mixin 补丁。入口类：`CTNHCore`（mod 主类）、`CTNHCoreGTAddon`（GT addon，注册配方类型/材料/机器）、`CTNHConfig`（配置）；代理为 `CommonProxy` / `ClientProxy`。
 
 ## STRUCTURE
 源码根 `modules/CTNH-Core/src/main/java/io/github/cpearl0/ctnhcore/`（括号内为该域 Java 文件数）
@@ -13,16 +13,17 @@ ctnhcore/
 │                     data/material/{CTNHMaterialIconSet, CTNHMaterialIconType, CTNHPropertyKeys, CatalystProperty}；
 │                     gui/CTNHGuiTextures；jade/{MultithreadRecipeLogicProvider, MultithreadRecipeOutputProvider, ThreadStatusProvider}（整体注释停用）；
 │                     machine/feature/{IDigitalMiner, IDynamicCasing}；machine/multiblock/UnlimitedItemStackTransfer；recipe/DigitalMinerLogic
-├── client/     (36) ClientProxy, ClientUtil, ArkOfHomoInput；model/{ModelBase, ModelDefinition, TemplateModel, TurbineRotorModel}；
+├── client/     (42) ClientProxy, ClientUtil, ArkOfHomoInput；model/{ModelBase, ModelDefinition, TemplateModel, TurbineRotorModel}；
 │                     ponder/{CTNHCorePonderPlugin, CTNHCorePonderSceneBuilder, CTNHCorePonderScenes, CTNHCorePonderTags, PonderSpeedKeys,
 │                             Electric/{AssemblyLine, ChemicalPlant, Cleanroom, CokeOven, ComputationNetwork,
 │                                       DistillationTower, NeutronActivator, VoidMiner},
-│                             Kinetic/{Meadow, MechanicalExporter}, Misc/{Drum, WrenchUsage}, example/ChemicalReactorUi,
+│                             Kinetic/{Meadow, MechanicalExporter}, Misc/{Drum, PowerBasics, WrenchUsage}, example/ChemicalReactorUi,
+│                             quest/{ConnectionLessons, FluidLessons, MultiblockLayers, PowerLessons, WorkshopLessons},
 │                             machine/NeutronSensorChange}；
 │                     renderer/{ArcBlockRender, ArkFxDraw, ArkOfHomoFxClient, AstralPlanetSpecialEffects,
 │                               DynamicCasingRender, HyperPlasmaTurbineRender, MartialMoralityEyeRender,
 │                               TurbineRotorRender, utils/RenderUtils}；util/SnowOverlayQuadOffset
-├── common/     (129) 代理与机器/方块/物品实现
+├── common/     (130) 代理与机器/方块/物品实现
 │   ├── block/ (CTNHFusionCasingType, CoilType, MaterialTurbineRotorBlock, PhotovoltaicBlock, SpaceStructuralFramework,
 │   │           TurbineRotorBlock, blockdata/{IPBData, ISSFData, PlanetMinerData})
 │   ├── blockentity/TurbineRotorBE；capability/EIOCapacitorProvider；enchantment/TemperatureEnchantment
@@ -33,9 +34,9 @@ ctnhcore/
 │   ├── item/ (20) ArkOfHomoCombat, ArkOfHomoItem, AstronomyCircuitItem, CatalystBehavior, ConnectTerminalItem, IDataItem, IDroneItem,
 │   │              IThrowableItem, MEAdvancedTerminalItem/Behavior, MultiblockHelper, ProgramItem,
 │   │              TurbineRotorItem/MaterialTurbineRotorItem, TagPrefixBehavior, ThrowableSummoner, debug/ReloadItem ...
-│   ├── machine/ (82) cover/CreativeEnergyCover
+│   ├── machine/ (83) cover/CreativeEnergyCover
 │   │   ├── fermentation/ (FermentationMaterials, FermentationState)   # 培养状态与营养换算
-│   │   ├── multiblock/ (70) 顶层 4 个通用多方块：KineticElectricMultiblockMachine, LargeBottleMachine,
+│   │   ├── multiblock/ (71) 顶层 5 个通用多方块：AlfheimPortalMachine, KineticElectricMultiblockMachine, LargeBottleMachine,
 │   │   │            MultiblockComputationMachine, SlaughterHouseMachine
 │   │   │   ├── electric/ (34) AstronomicalMachine, BioMachine, ChemicalPlantMachine, FactoryMachine, MegaLCRMachine,
 │   │   │   │                   NeutronActivatorMachine, PlanetMiner, WideParticleAccelerator, multithread/CNCAlloySmelter,
@@ -87,12 +88,13 @@ ctnhcore/
 | 配方类型 / 条件 / 修饰符 | `registry/CTNHRecipeTypes`, `registry/CTNHRecipeCategories`, `registry/CTNHRecipeConditions`, `registry/CTNHRecipeModifiers` |
 | 材料与材料标志 | `registry/material/{CTNHMaterials, CTNHMaterialFlags, CTNHMaterialBlocks, GTMaterialAddon}`；材料集定义在 `data/materials/*` |
 | 矿物与矿脉 | `registry/ores/*`（按维度拆分）, `registry/CTNHOres`, `registry/CTNHWorldgenLayers`, `registry/CTNHFluidVeins` |
-| 多方块机器实现 | `common/machine/multiblock/electric/**`（34）、`generator/**`（12）、`kinetic/**`（5）、`part/**`（14）、`quantum/**`、顶层 4 个通用多方块 |
+| 多方块机器实现 | `common/machine/multiblock/electric/**`（34）、`generator/**`（12）、`kinetic/**`（5）、`part/**`（14）、`quantum/**`、顶层 5 个通用多方块（含 `AlfheimPortalMachine`） |
+| 亚尔夫海姆传送门 | `common/machine/multiblock/AlfheimPortalMachine.java`（5×5 微光活木原木门框加一个能源仓，消耗 32 EU/t 单向通往亚尔夫海姆；槽位需放入已定位的魔法坐标重定位器；门洞范围在结构形成时计算，关闭/破坏时清理门面方块）；注册于 `registry/CTNHMultiblockMachines.ALFHEIM_PORTAL_CONTROLLER` |
 | 发酵罐机器与接口 | `common/machine/fermentation/`（`FermentationMaterials`, `FermentationState`）、`common/machine/multiblock/electric/{FermentingTankMachine, LargeFermentingTankMachine}`、`common/machine/multiblock/part/{FermentationInputPartMachine, FermentationOutputPartMachine}`；注册见 `registry/machines/CTNHMachines` 的 `FERMENTATION_INPUT`/`FERMENTATION_OUTPUT` 与 `MultiblocksA.FERMENTING_TANK`/`LARGE_FERMENTING_TANK` |
 | 多方块构建与图案 | `api/CTNHMultiblockBuilder`, `api/Pattern/{CTNHBlockMaps, CTNHPredicates, AsynBlockPattern, CTNHBoilerFireboxType}` |
 | 方块数据 / 方块实体 | `common/block/blockdata/{IPBData, ISSFData, PlanetMinerData}`, `common/blockentity/TurbineRotorBE`, `common/block/*` |
 | 机器 GUI / widget | `common/gui/**`（含 `WPAAcceleratorGui`, `terminal/TerminalInputWidget`）, `api/gui/CTNHGuiTextures` |
-| 客户端渲染 / 模型 / Ponder | `client/renderer/**`, `client/model/*`, `client/ponder/**`（蒸馏塔、虚空采矿场、超净间与算力网络场景在 `client/ponder/Electric/`，机器界面示例 `client/ponder/example/ChemicalReactorUi`） |
+| 客户端渲染 / 模型 / Ponder | `client/renderer/**`, `client/model/*`, `client/ponder/**`（`Electric/` 含装配线、蒸馏塔、虚空采矿场、超净间、算力网络、化工厂、焦化塔与中子活化器场景；`Misc/` 含 `PowerBasics`、桶与扳手场景；`quest/` 为任务教学场景；机器界面示例 `client/ponder/example/ChemicalReactorUi`） |
 | 鸿蒙方舟战技 | `common/item/{ArkOfHomoItem, ArkOfHomoCombat}`、`common/network/ArkOfHomoNetwork`、`client/ArkOfHomoInput`、`client/renderer/{ArkFxDraw, ArkOfHomoFxClient}`、`event/ArkOfHomoEvents` |
 | 配方实现 | `data/recipe/**`（顶层 33；`age/`, `chain/`, `create/`, `multiblock/`, `migrated/`, `mana/`, `wood/`, `utils/`）, `data/recipe/CTNHCoreRecipeAddition` |
 | 配方移除 | `data/recipe/RecipeRemoval`（只登记过滤规则；通用过滤与 `RecipeManager.apply()` 注入由 CTNH-Lib `RecipeRemovalHelper` 提供） |

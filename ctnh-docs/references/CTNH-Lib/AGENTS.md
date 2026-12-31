@@ -1,7 +1,7 @@
 # CTNH-LIB MODULE
 
 ## OVERVIEW
-CTNH 全模块共享库，**两个包根**：`tech.vixhentx.mcmod.ctnhlib`（116 个 Java 文件）+ `com.ctnhlang`（11 个 Java 文件），合计 **127 个 Java 文件**。入口 `CTNHLib`（`@Mod("ctnhlib")`），代理 `common/CommonProxy` / `client/ClientProxy`。只放共享基础设施与辐射引擎，无游戏内容；消费方为 CTNH-Core、CTNH-Energy、CTNH-Bio、CTNH-Mana、CTNH-Astral、CTPP、Create-Enough-Items。
+CTNH 全模块共享库，**两个包根**：`tech.vixhentx.mcmod.ctnhlib`（122 个 Java 文件）+ `com.ctnhlang`（11 个 Java 文件），合计 **133 个 Java 文件**。入口 `CTNHLib`（`@Mod("ctnhlib")`），代理 `common/CommonProxy` / `client/ClientProxy`。只放共享基础设施与辐射引擎，无游戏内容；消费方为 CTNH-Core、CTNH-Energy、CTNH-Bio、CTNH-Mana、CTNH-Astral、CTPP、Create-Enough-Items。
 
 ## STRUCTURE
 源码根 `modules/CTNH-Lib/src/main/java/`（括号内为该域 Java 文件数）
@@ -10,11 +10,13 @@ CTNH 全模块共享库，**两个包根**：`tech.vixhentx.mcmod.ctnhlib`（116
 com/ctnhlang/ (11)
 ├── CN, EN, Lang, LangFactory, Key, Prefix, Suffix, Domain, Category, IgnoreLang
 └── langprovider/LangKeyBuilder
-tech/vixhentx/mcmod/ctnhlib/ (116)
+tech/vixhentx/mcmod/ctnhlib/ (122)
 ├── CTNHLib.java
 ├── api/         (3)  CTNHValues, CrossParallelRecipeLogic, ICrossParallelRecipeLogicMachine
-├── client/      (40) ClientProxy；ponder/{ButtonRow, CTNHPonderItemTags, CTNHPonderLang, CTNHPonderSceneBuilder,
-│                     CTNHPonderTagHelper, CyclingPonderButton, FrameGuard, PonderTagItemGroups, PonderUiButtons}；
+├── client/      (45) ClientProxy；ponder/{AE2CablePonderHelper, ButtonRow, CTNHPonderItemTags, CTNHPonderLang,
+│                     CTNHPonderSceneBuilder, CTNHPonderTagHelper, CyclingPonderButton, FrameGuard, PonderPlayback,
+│                     PonderTagItemGroups, PonderUiButtons}；
+│                     ponder/export/{PonderExportCommand, PonderExportScreen, PonderVideoWriter}；
 │                     ponder/machine/{MachineEdit, MachineEditInstruction, MachineEdits, CoverChange,
 │                                      AutoOutputChange, FrontFacingChange, WorkingModelChange, ParallelChange, MaintenanceChange}；
 │                     ponder/ui/{MachineUI, MachineUiStart, MachineUiAnchor, MachineUiPlacement, MachineUiElement, MachineUiOverlay, MachineUiPanel,
@@ -26,8 +28,8 @@ tech/vixhentx/mcmod/ctnhlib/ (116)
 ├── common/      (2)  CommonProxy, MultiblockHelper
 ├── data/        (3)  CTNHDynamicDataPack, DataFilterPack, recipe/RecipeRemovalHelper
 ├── langprovider/ (2) Lang, LangProcessor
-├── mixin/       (7)  GTInventoryHazardMixin, GTRecipesMixin, MachineBuilderMixin, PonderUIMixin, RecipeManagerApplyMixin, TMRVMixin；
-│                     ponder/PonderTagScreenMixin
+├── mixin/       (8)  GTInventoryHazardMixin, GTRecipesMixin, MachineBuilderMixin, PonderUIMixin, RecipeManagerApplyMixin, TMRVMixin；
+│                     ponder/{PonderSceneAccessor, PonderTagScreenMixin}
 ├── network/     (1)  packets/BlockHighlightPacket
 ├── radiation/   (31) CTNHRadiation, BuiltinIsotopes, Isotope, IsotopeRegistry, IsotopeStack, DecayEdge,
 │                     RadiationQuality, RadiationProfile, RadiationBindings, MaterialRadiationBinding,
@@ -49,15 +51,17 @@ src/main/resources/ctnhlib.mixins.json
 | mod 入口 / 代理 | `CTNHLib`, `common/CommonProxy`, `client/ClientProxy` |
 | 跨并行配方逻辑与共享常量 | `api/CrossParallelRecipeLogic`, `api/ICrossParallelRecipeLogicMachine`, `api/CTNHValues` |
 | 动态数据包 / 静态包过滤 / 配方移除 | `data/CTNHDynamicDataPack`, `data/DataFilterPack`, `data/recipe/RecipeRemovalHelper` |
-| Mixin 补丁 | `mixin/{RecipeManagerApplyMixin, GTRecipesMixin, MachineBuilderMixin, TMRVMixin, PonderUIMixin, GTInventoryHazardMixin}`, `mixin/ponder/PonderTagScreenMixin` |
+| Mixin 补丁 | `mixin/{RecipeManagerApplyMixin, GTRecipesMixin, MachineBuilderMixin, TMRVMixin, PonderUIMixin, GTInventoryHazardMixin}`, `mixin/ponder/{PonderSceneAccessor, PonderTagScreenMixin}` |
 | Registrate 与构建器 | `registrate/CNRegistrate`, `registrate/builders/*` |
 | 双语 lang 管线 | `com/ctnhlang/*`, `langprovider/{Lang, LangProcessor}`, `registrate/lang/RegistrateCNLangProvider`, `registrate/data/ProviderTypes` |
 | 网络与方块高亮 | `registrate/CTNHLibNetworking`, `network/packets/BlockHighlightPacket`, `client/render/highlight/*` |
 | 共享命令 | `command/CTNHCommands`, `command/CTNHCommandInspector`, `command/CTNHCommandChatHelper`（含 `/ctnh radiation` / `radiation scan`） |
 | 辐射引擎（同位素 / 剂量 / 世界源 / 屏蔽 / 症状 / 接管） | `radiation/CTNHRadiation` 门面，`radiation/{RadiationConfig, BuiltinIsotopes, MaterialRadiationBinding, RadiationSourceRegistry, RadiationField, ShieldingResolver, RadiationSymptoms, RadiationTakeover}` |
 | 物品 tag 驱动的思索与 tag 条目轮播 | `client/ponder/CTNHPonderItemTags`, `client/ponder/PonderTagItemGroups`, `client/ponder/CyclingPonderButton` |
+| 思索播放档位与导出 | `client/ponder/PonderPlayback`（`MAX_SPEED` / `advance`）, `client/ponder/export/{PonderExportCommand, PonderExportScreen, PonderVideoWriter}`（`/ctnh ponder export <ponderId>`） |
 | 机器版权行 | `registrate/CNRegistrate#copyrightTooltip`, `registrate/CTNHCopyright`, `registrate/builders/CTNHMultiblockMachineBuilder#addUnderTooltip` |
-| 客户端 Ponder 框架 / 机器 UI 栈 / 九宫格工具覆盖层 | `client/ponder/{CTNHPonderSceneBuilder, CTNHPonderLang, CTNHPonderTagHelper, PonderUiButtons, ButtonRow, FrameGuard}`；`client/ponder/ui/*`（`MachineUI` 门面 + `MachineUiPlacement` 链式 API + `ToolGridPlacement` 九宫格覆盖层）；`client/ponder/machine/*` |
+| 客户端 Ponder 框架 / 机器 UI 栈 / 九宫格工具覆盖层 | `client/ponder/{CTNHPonderSceneBuilder, CTNHPonderLang, CTNHPonderTagHelper, PonderUiButtons, ButtonRow, FrameGuard}`；`client/ponder/ui/*`（`MachineUI` 门面 + `MachineUiPlacement` 链式 API，含 `outlineDirectionalTab`；`ToolGridPlacement` 九宫格覆盖层）；`client/ponder/machine/*` |
+| AE2 线缆思索辅助 | `client/ponder/AE2CablePonderHelper`（`showSectionAndConnect` / `hideSectionAndDisconnect` / `markVisibleAndConnect` / `markHiddenAndConnect`，静态 `connectAllVisibleCableBuses` / `connectVisibleCableBuses`） |
 | 通用工具 | `utils/*` |
 | Mixin 配置 | `src/main/resources/ctnhlib.mixins.json` |
 
@@ -65,8 +69,8 @@ src/main/resources/ctnhlib.mixins.json
 | Source area | Guide | Read before |
 |-------------|-------|-------------|
 | `api/**` | `ctnh-docs/references/CTNH-Lib/api/AGENTS.md` | 新增共享常量或跨并行配方逻辑 |
-| `client/**` | `ctnh-docs/references/CTNH-Lib/client/AGENTS.md` | 改高亮渲染 / Ponder 场景基类 / tag 助手 / 机器 UI 栈（含流体过滤槽红框）/ 九宫格工具覆盖层 |
-| `command/**` | `ctnh-docs/references/CTNH-Lib/command/AGENTS.md` | 改 `/ctnh` 检查命令、辐射状态命令或 `showores` 开发工具 |
+| `client/**` | `ctnh-docs/references/CTNH-Lib/client/AGENTS.md` | 改高亮渲染 / Ponder 场景基类 / tag 助手 / 机器 UI 栈（含流体过滤槽红框与方向配置页签）/ 九宫格工具覆盖层 / 思索播放档位与视频导出 / AE2 线缆连接辅助 |
+| `command/**` | `ctnh-docs/references/CTNH-Lib/command/AGENTS.md` | 改 `/ctnh` 检查命令、辐射状态命令、`showores` 开发工具或 `/ctnh ponder export` 客户端命令注册 |
 | `common/**` | `ctnh-docs/references/CTNH-Lib/common/AGENTS.md` | 改 Lib 引导（含辐射引擎初始化）、数据包注册或辅助物品 |
 | `data/**` | `ctnh-docs/references/CTNH-Lib/data/AGENTS.md` | 改动态包 / 过滤 / 配方移除 |
 | `com/ctnhlang/**`, `langprovider/**` | `ctnh-docs/references/CTNH-Lib/langprovider/AGENTS.md` | 改 lang 注解或注解处理器 |
@@ -84,9 +88,11 @@ src/main/resources/ctnhlib.mixins.json
 - **注册与 lang 统一走 `CNRegistrate`**：物品/方块/实体/机器/配方类型/材料全部经 `registrate/builders/*`；双语条目经 `com.ctnhlang` 注解 + `LangProcessor`，或 `CNRegistrate.genLang/addRawLang`。
 - **`ProviderTypes.CNLANG` 的注册 id 必须是 `ctnhlib_cnlang`**（裸 `cnlang` 会被第三方 mod `ae2pw` 的同名拷贝顶掉，静默产出空 `zh_cn.json`）。
 - **新增 mixin 必须登记** `src/main/resources/ctnhlib.mixins.json` 的 `mixins`（或 `client`）数组。
-- **Ponder 机器 UI 栈集中在 `client/ponder`**：门面 `MachineUI`（`of(MachineDefinition)` / `of(Block)`）经 `CTNHPonderSceneBuilder.showUI(MachineUI)` 返回起点态 `MachineUiStart`，链式 API 完成摆放（`at` / `machinePos` / `scale` / `pointing`）、物品与流体写入（`slot(index).withItem(...)` / `tank(index).withFluid(...)`）、配方回放（`recipe(recipeId)`）、红框（`outline*`）与 `show(ticks)`；面板构建、写入时间线、点击转发、配方填充分别由 `MachineUiPanelBuilder`、`MachineUiWrites`、`MachineUiInteraction`、`RecipeFiller` 承担，`ponder/machine/*` 的 `MachineEdits` / `MachineEdit` 负责盖板、自动输出、正面朝向与工作模型的施加与还原（`setFrontFacing` 走 `MetaMachine.setFrontFacing` 并在场景里回读方块状态确认）。使用示例见 CTNH-Core `client/ponder/example/ChemicalReactorUi`。
+- **Ponder 机器 UI 栈集中在 `client/ponder`**：门面 `MachineUI`（`of(MachineDefinition)` / `of(Block)`）经 `CTNHPonderSceneBuilder.showUI(MachineUI)` 返回起点态 `MachineUiStart`，链式 API 完成摆放（`at` / `machinePos` / `scale` / `pointing`）、物品与流体写入（`slot(index).withItem(...)` / `tank(index).withFluid(...)`）、配方回放（`recipe(recipeId)`）、红框（`outline*`，含 `outlineDirectionalTab` / `Part.DIRECTIONAL_TAB` 框 GT 侧栏的方向配置页签）与 `show(ticks)`；面板构建、写入时间线、点击转发、配方填充分别由 `MachineUiPanelBuilder`、`MachineUiWrites`、`MachineUiInteraction`、`RecipeFiller` 承担，`ponder/machine/*` 的 `MachineEdits` / `MachineEdit` 负责盖板、自动输出、正面朝向与工作模型的施加与还原（`setFrontFacing` 走 `MetaMachine.setFrontFacing` 并在场景里回读方块状态确认）。使用示例见 CTNH-Core `client/ponder/example/ChemicalReactorUi`。
 - **九宫格工具覆盖层**：`CTNHPonderSceneBuilder.showToolGrid(BlockPos, Direction)` 返回 `ToolGridPlacement`，在指定面画出 GT 手持工具时的 3x3 覆盖层（`ToolGridElement` 负责网格线、格子动作图标与明暗渲染，`ShowToolGridInstruction` 负责淡入淡出显隐）。默认工具为 `GTToolType.WRENCH`；格子内容由方块实现的 `IToolGridHighlight.sideTips(...)` 提供，`shouldRenderGrid(...)` 为 false 的工具（软锤 / 硬锤这类整面只有一个动作）只在面中央画一个图标，此时 `highlight(...)` 不生效并打一行 warn。`tool(GTToolType)` 换工具、`toolItem(ItemStack)` 换按键提示里的物品、`toolIcon(Pointing)` / `toolIconLift(double)` / `hideTool()` 调整外侧按键提示图标，`sneakClick()` 在提示前加「蹲下 +」，`hideTips()` 去掉格子动作图标，`highlight(cell[, delayTicks])` 把行优先编号的格子画满、其余压到 `0x44`（0 左上、4 中心、8 右下，可点名多格；一格都不点名时取正对这一面的中心格），`show(ticks)` 落地。
-- **思索「查看 UI 详情」按钮**：`client/ponder/PonderUiButtons` 把按钮挂进 `PonderUI` 自己的控件表，点击与开关状态经 `mixin/PonderUIMixin` 转给 `MachineUiInteraction`；按钮文案 lang key 为 `ctnhlib.ponder.ui.ui_details`，思索编辑模式下的槽位 / 储罐 / 流体过滤槽 / 机器页按钮序号提示用 `ctnhlib.tooltip.slot_index` / `ctnhlib.tooltip.tank_index` / `ctnhlib.tooltip.fluid_filter_index` / `ctnhlib.tooltip.button_index`；流体过滤槽独立编号，用 `outline(Part.FLUID_FILTER, index)` 框出。
+- **思索「查看 UI 详情」按钮**：`client/ponder/PonderUiButtons` 把按钮挂进 `PonderUI` 自己的控件表，点击与开关状态经 `mixin/PonderUIMixin` 转给 `MachineUiInteraction`；`PonderExportScreen` 不挂该按钮，`PonderUIMixin` 在 `init` 里对导出屏置 `userViewMode = true` 后返回；按钮文案 lang key 为 `ctnhlib.ponder.ui.ui_details`，思索编辑模式下的槽位 / 储罐 / 流体过滤槽 / 机器页按钮序号提示用 `ctnhlib.tooltip.slot_index` / `ctnhlib.tooltip.tank_index` / `ctnhlib.tooltip.fluid_filter_index` / `ctnhlib.tooltip.button_index`；流体过滤槽独立编号，用 `outline(Part.FLUID_FILTER, index)` 框出。
+- **思索播放档位与视频导出**：`client/ponder/PonderPlayback` 提供 `MAX_SPEED`（10）与 `advance(PonderScene, int)`，普通变速播放（CTNH-Core `PonderUISpeederMixin`）与导出屏共用；客户端命令 `/ctnh ponder export <ponderId>`（`client/ponder/export/PonderExportCommand`，`RegisterClientCommandsEvent`）按场景 id 打开 `PonderExportScreen`（继承 `PonderUI`），以最高倍速录制并输出 `ctnh-exports/ponder/*.mp4`（FFmpeg：优先探测 `h264_nvenc`，不可用回落 `libx264`，`yuv420p`；默认 `ffmpeg` 取自 PATH，可用 `-Dctnhlib.ffmpeg` 覆盖）；`PonderVideoWriter` 用 3 个直接缓冲在编码忙时暂停场景推进，`mixin/ponder/PonderSceneAccessor` 读 `PonderScene.activeSchedule` 判指令全部跑完后的结尾帧；导出屏不发布鼠标交互 / tooltip（`MachineUiOverlay` 特判 `PonderExportScreen`），`PonderUIMixin` 在 `getPartialTicks` 返回 `exportPartialTick()`。
+- **AE2 线缆思索辅助**：`client/ponder/AE2CablePonderHelper` 按可见位置重算 AE2 线缆的连接外观：`showSectionAndConnect` / `hideSectionAndDisconnect` / `markVisibleAndConnect` / `markHiddenAndConnect` 与静态 `connectAllVisibleCableBuses` / `connectVisibleCableBuses` 写 `CableBusBlockEntity` 的 `cable.visual.connections`；线缆本体用 `AEBlocks.CABLE_BUS.block()` 判断，可连接邻居按已知 `ae2:*` ID 集合与 `proxy` NBT 判断；Lib 在 `dependencies.gradle` 以 `modCompileOnly(ctnh.ae2)` 引入 AE2 编译期依赖。
 - **物品 tag 驱动的思索**：`client/ponder/CTNHPonderItemTags.forItemTags(helper, datagenAnchor, tags)` 在 `registerScenes` 里按 `List<TagKey<Item>>` 批量挂场景，返回 `MultiSceneBuilder`，可直接链 `.addStoryBoard(...)`；`components(explicit, tags)` 合并显式条目与 tag 成员。`GTCEu.isDataGen()` 为真时只登记 `datagenAnchor` 一个 id（`components` 在 datagen 期不展开 tag）；运行期只挂 tag 全部成员，成员取自 `TagsUpdatedEvent`（`CLIENT_PACKET_RECEIVED`）缓存的物品 registry，剔除 `Items.AIR`、按 id 排序。缓存变化时 `PonderIndex.reload()`，当前界面为 `PonderTagScreen` / `PonderIndexScreen` 时按窗口尺寸重设界面让控件跟随重建后的索引；`ClientPlayerNetworkEvent.LoggingOut` 清空 registry 并重载。调用点必须在 Ponder 注册回调内，勿在静态初始化期读取 tag。
 - **Ponder tag 条目折叠为轮播**：`client/ponder/PonderTagItemGroups.addItemTagGroup(helper, ponderTag, itemTag)` 在 `registerTags` 里把 tag 当前成员并入类别并登记为一组，`addGroup(ponderTag, items)` 只登记显式条目；`mixin/ponder/PonderTagScreenMixin` 在 `PonderTagScreen.init` 里用 `collapse(tag, entries, variants)` 把组内合格条目折成一条，代表按钮为 `CyclingPonderButton`，按 `currentCycleStep()` 每 1000 ms 轮换显示物品，点击按当前显示物品开 `PonderUI`。折叠条件：组内多于一个条目、条目在类别内且 `doScenesExistForId`、不是类别主物品、未作为其他组的代表。
 - **版权行统一走 `CTNHCopyright`**：`CNRegistrate` 构造可传 `CTNHCopyright(suffix, colors...)`，`copyrightTooltip()` 有品牌对象时返回 `CTNHCopyright.tooltip()`，否则回落 `Component.translatable(getModid() + ".copyright.info")`；`CTNHMultiblockMachineBuilder.register()` 在分隔线后追加版权行，`addUnderTooltip(key)` 指定自定义 key 时覆盖默认版权行。
@@ -119,6 +125,7 @@ src/main/resources/ctnhlib.mixins.json
 ## READ WHEN
 - 改跨模块工具类、动态包、配方移除过滤或 Mixin。
 - 加共享 registrate 构建器或双语 lang 条目。
+- 改思索视频导出、播放档位、AE2 线缆连接辅助或机器 UI 红框。
 - 判断某段逻辑该放 Lib 还是所属功能模块。
 
 ## SOURCE OF TRUTH

@@ -1,7 +1,7 @@
 # CTNH-ASTRAL CLIENT DOMAIN
 
 ## OVERVIEW
-Astral 的客户端启动、界面与渲染（10 个 Java 文件）：`ClientProxy`（客户端代理，继承 `CommonProxy`）、`RocketLaunchHud`（火箭发射 HUD）、`CelestialSelectionScreen`（星图目的地选择界面）、`RocketFuelScreen`（火箭燃料界面）、`MoonEffects`（星界维度星空与行星天空效果基类）、`AtmosphericPlanetEffects`（火星与金星的大气天空层）、`PlanetSkyRenderer`（行星天空渲染）、`OverworldPlanetSky`（主世界夜晚行星天空）、`SiliconCrystalColors`（硅晶方块位置着色）、`ClientEnvironmentTemperature`（服务端温度快照的客户端缓存）。
+Astral 的客户端启动、界面与渲染（11 个 Java 文件）：`ClientProxy`（客户端代理，继承 `CommonProxy`）、`RocketLaunchHud`（火箭发射 HUD）、`CelestialSelectionScreen`（星图目的地选择界面）、`RocketFuelScreen`（火箭燃料界面）、`MoonEffects`（星界维度星空与行星天空效果基类）、`AtmosphericPlanetEffects`（火星与金星的大气天空层）、`PlanetSkyRenderer`（行星天空渲染）、`OverworldPlanetSky`（主世界夜晚行星天空）、`SiliconCrystalColors`（硅晶方块位置着色）、`ClientEnvironmentTemperature`（服务端温度快照的客户端缓存）、`GradedOreProcessing`（EMI 插件，注册贫瘠 / 富集粗矿的 GT 矿石加工图）。
 
 ## WHERE TO LOOK
 | Concern | Location |
@@ -10,6 +10,8 @@ Astral 的客户端启动、界面与渲染（10 个 Java 文件）：`ClientPro
 | 维度天空效果注册 | `client/ClientProxy.registerDimensionEffects` → `moon` / `astral_planet` / `astral_orbit` 注册 `MoonEffects`，`mars` / `venus` 注册 `AtmosphericPlanetEffects(false/true)` |
 | `galaxy` 着色器 | `client/ClientProxy.registerShaders`, `ClientProxy.getGalaxyShader()`；资源 `assets/ctnhastral/shaders/core/galaxy.{json,fsh,vsh}` |
 | 硅晶方块 / 物品着色 | `client/ClientProxy.registerSiliconBlockColors` / `registerSiliconItemColors`, `client/render/SiliconCrystalColors.color(x, y, z, saturation)` |
+| 粗矿物品着色 | `client/ClientProxy.registerRawMetalColors`（`EventPriority.LOWEST`；`OreKind.COPPER` / `IRON` / `GOLD` 的 `POOR` 与 `RICH` 粗矿返回 `-1`） |
+| 粗矿 EMI 加工图 | `client/emi/GradedOreProcessing.java`（`@EmiEntrypoint`；为 `AstralOreItems.CUSTOM_GRADES` 的 `POOR` / `RICH` 各注册一个 `GTOreProcessingEmiCategory.CATEGORY` 配方） |
 | 火箭 HUD | `client/RocketLaunchHud.java`；贴图 `assets/ctnhastral/textures/gui/rocket_booster.png` |
 | 星图目的地选择界面 | `client/gui/screen/CelestialSelectionScreen.java`；贴图 `assets/ctnhastral/textures/gui/selection_cursor.png` 与 `textures/gui/celestialbodies/*.png` |
 | 火箭燃料界面 | `client/gui/screen/RocketFuelScreen.java`（菜单 `common/menu/RocketFuelMenu.java`） |
@@ -33,6 +35,8 @@ Astral 的客户端启动、界面与渲染（10 个 Java 文件）：`ClientPro
 - `CelestialSelectionScreen` 只负责绘制与请求：按 `CelestialBody.position()` 逐级叠加父天体位置算出星图坐标并绘制轨道环，悬停显示名称提示，底部面板展示悬停 / 选中天体的名称、所需 Δv（`RocketPhysics.transferDeltaV` + `RocketPhysics.landingDeltaV` 向上取整）与推荐燃料等级、燃料需求 / 剩余或不可到达提示，本星球显示 `land_here`（返回本星球降落，不要求额外燃料）；左键只选中可旅行天体（`isTravelTarget()`），右下 `Travel` 按钮在服务端 `fuelCosts` 存在、非负且不超过 `availableFuel` 时启用，点击后进入 100 tick 的 `travelling` 等待态并发送 `C2STeleportToBodyPacket(selectedBody.id())`。`receive(...)` 只更新燃料 / 成本或按服务端 `completed` 关闭界面；目标校验、燃料扣除与传送全部在服务端 `CelestialTravelHandler`。`isPauseScreen()` 返回 `false`。
 - `RocketFuelScreen` 继承 `AbstractContainerScreen<RocketFuelMenu>`，不使用 GUI 贴图，全部用 `GuiGraphics.fill` 绘制面板、槽位边框与左侧燃料液位计；高度比例取自 `RocketFuelMenu.getFuelAmount()` / `getFuelCapacity()`，液位颜色经 `GTMaterials.RocketFuel.getMaterialRGB()` 取得；标题、燃料量提示与操作提示来自 `RocketFuelMenu` / `RocketFuelScreen` 的 `@Key/@EN/@CN` `Lang` 字段。
 - `ClientEnvironmentTemperature` 是唯一的客户端温度来源：`celsius(level, pos)` 在无快照时返回 `Float.NaN`（不以维度底数冒充当前温度），每 20 tick 重新请求一次，缓存超过 2048 条时清理 100 tick 前的读数；`receive(...)` 把服务端开尔文转摄氏度；切换世界或登出（`ClientPlayerNetworkEvent.LoggingOut`）时清空。
+- `GradedOreProcessing` 以 `@EmiEntrypoint` 注册 EMI 插件：遍历 `AstralOreItems.materials()`（跳过 `MaterialFlags.NO_ORE_PROCESSING_TAB`），为 `POOR` / `RICH` 各生成一个 `ModularEmiRecipe<GTOreByProductWidget>`，配方 id 由 `material.getResourceLocation().withPrefix("/ore_processing/" + grade.getSerializedName() + "/")` 构造，分类 `GTOreProcessingEmiCategory.CATEGORY`，`supportsRecipeTree()` 返回 `false`；`GradedProducts` 继承 `GTOreByProduct`，输入槽 0 放 `AstralOreItems.raw(material, grade)`、输入槽 1 清空，输出槽 1 放 `AstralOreItems.crushed(material, grade)`、输出槽 0 与 2 清空，`hasDirectSmelt()` 返回 `false`。`ConfigHolder.INSTANCE.compat.hideOreProcessingDiagrams` 开启时插件直接跳过。
+- `ClientProxy.registerRawMetalColors` 监听 `RegisterColorHandlersEvent.Item` 且优先级 `LOWEST`，为 `OreKind.COPPER` / `IRON` / `GOLD` 的 `POOR` 与 `RICH` 粗矿物品注册恒返回 `-1` 的层着色，保留 vanilla 金属粗矿纹理自带的颜色，不叠加金属着色层。
 
 ## ANTI-PATTERNS
 - 让仅客户端的类可从 common 路径触达。
@@ -42,6 +46,8 @@ Astral 的客户端启动、界面与渲染（10 个 Java 文件）：`ClientPro
 - 在星图界面按 `CelestialBody.tier()` 自行判定目的地可达性；可达性来自服务端 `S2COpenCelestialScreenPacket` 的 `fuelCosts` 与 `availableFuel`。
 - 在客户端用维度基准温度兜底展示；无快照时必须返回 `NaN` 并触发重新请求。
 - 给硅晶着色引入随机数或 `Math.random()` 之类按帧变化的输入，破坏相邻面的连续光谱。
+- 在 `GradedOreProcessing` 里调整 GT `GTOreByProduct` 的槽位顺序或直接改 `itemInputs` / `itemOutputs` 以外的字段；下游机器与副产品显示依赖 GT 的固定槽位顺序，只在 `GradedProducts` 构造器里替换输入 / 输出槽。
+- 给 `COPPER` / `IRON` / `GOLD` 的粗矿物品叠加金属着色层，或改写它们的 vanilla 纹理。
 
 ## SCOPE
 适用于 `src/main/java/com/ctnh/ctnhastral/client` 及其子包。
@@ -50,9 +56,11 @@ Astral 的客户端启动、界面与渲染（10 个 Java 文件）：`ClientPro
 - 修改 Astral 维度天空效果、`galaxy` 着色器、火箭 HUD、星图界面、火箭燃料界面或客户端渲染。
 - 调整行星天空渲染（`PlanetSkyRenderer` / `OverworldPlanetSky`）或大气层（`AtmosphericPlanetEffects`）。
 - 新增客户端事件监听、渲染层或颜色处理器。
+- 修改粗矿 EMI 加工图、粗矿物品着色或 EMI 插件注册。
 
 ## SOURCE OF TRUTH
 - `client/` 下的类，以及 `CTNHAstral` 里 `DistExecutor.unsafeRunForDist` 的代理选择。
+- 粗矿 EMI 插件与粗矿着色：`client/emi/GradedOreProcessing.java`, `client/ClientProxy.java`。
 - 行星天空贴图与许可：`src/main/resources/assets/ctnhastral/textures/environment/planets/`、`src/main/resources/licenses/galacticraft-sky.txt`。
 
 ## WORKFLOW

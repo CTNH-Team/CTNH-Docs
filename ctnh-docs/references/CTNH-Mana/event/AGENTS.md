@@ -8,7 +8,7 @@
 |---------|----------|
 | MOD 总线标记 | `event/EventHandler.java`（`@Mod.EventBusSubscriber(modid = ctnhmana, bus = MOD)`，类体为空，不含任何注册逻辑） |
 | 组合 Forge 事件 | `event/ForgeEventHandler.java`（capability 挂载、物品 tooltip、生物死亡、客户端按键） |
-| 按键绑定 | `event/CMKeyBindings.java`（CLIENT + MOD 总线；`OPEN_CADUCEUS` 默认 N、`FORTUNA` 默认 C、`CONFIGURE_ARCANE_WAND` 默认 N、`SELECT_ARCANE_SKILL` 默认 V，分类 `key.category.ctnhmana.general`；法杖两键绑定 `WAND_CONTEXT`） |
+| 按键绑定 | `event/CMKeyBindings.java`（CLIENT + MOD 总线；`OPEN_CADUCEUS` 默认 N、`FORTUNA` 默认 C、`CONFIGURE_ARCANE_WAND` 默认 N、`SELECT_ARCANE_SKILL` 默认 V，分类 `key.category.ctnhmana.general`；法杖两键绑定 `WAND_CONTEXT`；`EYE_SIGHT` 默认 V、`EYE_ORE` 默认 B、`EYE_AURA` 默认 N、`EYE_FLUID` 默认 M，均在 `RegisterKeyMappingsEvent` 注册） |
 | 伤害钳制 | `event/DamageClampHandler.java` + `common/capability/DamageClampCapability` + `CMConfig.INSTANCE.damageClamp` |
 | 破甲 | `event/ArmorBreakEventHandler.java`（施加破甲时削一层抗性提升） |
 | 索引 / 业力 | `event/IndexEventHandler.java` |
@@ -17,7 +17,7 @@
 | 现实解离 | `event/RealityDissociationEventHandler.java` |
 | 灵魂汲取 | `event/SoulLeechEventHandler.java` |
 | 污血泣泪 | `event/TaintedBloodWeepingEyeEventHandler.java` |
-| 第三只眼 | `event/ThirdEyeEventHandler.java` |
+| 第三只眼 | `event/ThirdEyeEventHandler.java`（攻击者为佩戴 `ThirdEyeItem` 的玩家时伤害 ×1.5；佩戴 `ThirdEyeItem` 的玩家 tick 使 8 格内非 `GiantBee` 的 `NeutralMob` 以玩家为目标） |
 | 百合子戒指 | `event/YurikoRingEventHandler.java` |
 | 矿工精英怪 | `event/MinerEliteHandler.java` + `event/MythicBossPool.java` |
 | 虚境伪装 | `event/NullDisguise.java`（`HOSTS`、`MASK`、`attack` / `convert` / `transform` / `limitDamage` / `tick` / `projectile` / `track` / `conversion`） |
@@ -30,7 +30,8 @@
 - `event/EventHandler` 只是 MOD 总线的空标记类；注册编排在 `common/CommonProxy`，不要在 `EventHandler` 里加注册或 `gatherData` 逻辑。
 - 各类分工：`DamageClampHandler` 在 `LivingHurtEvent` 上以 `HIGHEST` 记录护甲前伤害、`LOWEST` 把累计非护甲减伤按 sigmoid 收缩到上限，仅对 `Player` 生效，且跳过已取消事件；`ratio >= 1` 放行，`current <= 1` 且启用时直接锁定 `damageClamp.cap`。
 - 拮抗类效果在服务端判定，经 `CMMobEffects.*` 取效果实例；魔法/物理伤害白名单以伤害类型 id 的 path 匹配，爆炸与弹射物走 `DamageTypeTags`。
-- `CMKeyBindings` 是唯一在 `event/` 内注册客户端按键的地方；`ForgeEventHandler.keyEvent`（`OnlyIn(Dist.CLIENT)`）处理主手 `CaduceusItem` 的轮盘/发包；法杖两键由 `client/ArcaneWandInput` 消费，`CONFIGURE_ARCANE_WAND` 发空参 `ArcaneWandPacket`，`SELECT_ARCANE_SKILL` 松开时发带法杖标识与技能 ID 的包。
+- `CMKeyBindings` 是唯一在 `event/` 内注册客户端按键的地方；`ForgeEventHandler.keyEvent`（`OnlyIn(Dist.CLIENT)`）处理主手 `CaduceusItem` 的轮盘/发包；法杖两键由 `client/ArcaneWandInput` 消费，`CONFIGURE_ARCANE_WAND` 发空参 `ArcaneWandPacket`，`SELECT_ARCANE_SKILL` 松开时发带法杖标识与技能 ID 的包；`EYE_SIGHT` / `EYE_ORE` / `EYE_AURA` / `EYE_FLUID` 由 `client/EyeVision` 消费并经 `EyeSurveyPacket` 请求服务端视野。
+- `ForgeEventHandler.onItemTooltip` 在工具提示中汇总 `FlowerElements` 元素、`CMTags` 符文阶级与元素标签以及 `ThirdEyeItem` 文本，并在 `ELEMENT_RITUAL_ALTAR` 提示中移除 GT 多方块尺寸行。
 - `PainShieldEventHandler` 的意志消耗只检索 Curios 饰品栏中的 `IDemonWillGem`；等级下降需先 `removeEffect` 再按降低后的 amplifier 重新添加。
 - `MinerEliteHandler.trySpawnMinerElite(ServerLevel, DungeonRoomPlacement)` 由 `mixin/bloodmagic/DungeonSynthesizerMixin` 在矿工房间放置成功后调用；精英怪用 NBT 标记 `ctnhmana_miner_elite` 判定死亡落箱（战利品表 `ctnhmana:chests/miner_elite`）。
 - `MythicBossPool` 是代码内构造的 mythic 品质 Boss 池（主世界 6 / 下界 6 / 末地 2），供 `MinerEliteHandler` 按权重抽取。

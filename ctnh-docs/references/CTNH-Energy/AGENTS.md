@@ -1,7 +1,7 @@
 # CTNH-ENERGY MODULE
 
 ## OVERVIEW
-CTNH-Energy（包 `tech.luckyblock.mcmod.ctnhenergy`）是 CTNH 的 AE2 × GT 能源桥接模块：把 EU 接入 ME 网络（EU 键类型与存储单元、EU P2P、量子计算机虚拟 CPU、ME 能源仓与能量分配），并扩展 AE2 样板编码与样板定位（样板署名、电路样板、样板提供者逻辑、合成状态 Shift+点击定位样板提供者）。共 189 个 Java 文件。入口类：`CTNHEnergy`（mod 主类）、`CTNHEnergyGTAddon`（GT addon）、`CEConfig`（配置）；代理为 `CommonProxy` / `ClientProxy`。
+CTNH-Energy（包 `tech.luckyblock.mcmod.ctnhenergy`）是 CTNH 的 AE2 × GT 能源桥接模块：把 EU 接入 ME 网络（EU 键类型与存储单元、EU P2P、量子计算机虚拟 CPU、ME 能源仓与能量分配），并扩展 AE2 样板编码与样板定位（样板署名、电路样板、样板提供者逻辑、合成状态 Shift+点击定位样板提供者）。共 188 个 Java 文件。入口类：`CTNHEnergy`（mod 主类）、`CTNHEnergyGTAddon`（GT addon）、`CEConfig`（配置）；代理为 `CommonProxy` / `ClientProxy`。
 
 ## STRUCTURE
 源码根 `modules/CTNH-Energy/src/main/java/tech/luckyblock/mcmod/ctnhenergy/`（括号内为该域 Java 文件数）
@@ -12,9 +12,9 @@ ctnhenergy/
 ├─ api/          (8)   跨域接口：EUItemContext, ICircuitPattern, IMaintainingContext,
 │                      IPatternProviderLogic, IUpgradeableMenu, IAutoMultiplyCPU,
 │                      IGhostKeyTarget, CEPredicates
-├─ client/       (21)  ClientProxy, render/EUKeyRenderHandler,
+├─ client/       (20)  ClientProxy, render/EUKeyRenderHandler,
 │                      ponder/（CTNHEnergyPonderPlugin/SceneBuilder/Scenes/Tags）
-│                      ponder/ae2/（14 个 AE2 思索场景 + AE2CablePonderHelper）
+│                      ponder/ae2/（14 个 AE2 思索场景）
 ├─ common/       (60)  实现核心 → common/AGENTS.md
 ├─ data/         (3)   CEDatagen, lang/（ChineseLangHandler, EnglishLangHandler）
 ├─ event/        (2)   ForgeEventHandler, ForgeClientEventHandler

@@ -1,12 +1,12 @@
 # CTNH-MANA API DOMAIN
 
 ## OVERVIEW
-`api/` 是 CTNH-Mana 的跨域契约层（35 个 Java 文件）：魔法多方块图案谓词与方块映射、16 个生物效果、4 个配方条件、6 个自定义配方逻辑、Botania 效果包扩展，以及三类机器 trait。
+`api/` 是 CTNH-Mana 的跨域契约层（36 个 Java 文件）：魔法多方块图案谓词与方块映射、17 个生物效果、4 个配方条件、6 个自定义配方逻辑、Botania 效果包扩展，以及三类机器 trait。
 
 ## STRUCTURE
 ```text
 api/
-├── effect/                    # 16: ArmorBreakEffect, BladeUnleashedEffect, IndexTargetEffect, KarmaEffect, KarmaFortunaEffect, MagicalAntagonismEffect, PainShieldEffect, PhysicalAntagonismEffect, RageEffect, RealityDissociationEffect, RootedEffect, ShroudGazeEffect, SoulLeechEffect, TaintedBloodEffect, WishingFlyEffect, WitherCloudEffect
+├── effect/                    # 17: ArmorBreakEffect, BladeUnleashedEffect, CollapseEffect, IndexTargetEffect, KarmaEffect, KarmaFortunaEffect, MagicalAntagonismEffect, PainShieldEffect, PhysicalAntagonismEffect, RageEffect, RealityDissociationEffect, RootedEffect, ShroudGazeEffect, SoulLeechEffect, TaintedBloodEffect, WishingFlyEffect, WitherCloudEffect
 ├── machine/gem/               # GemSublimatorRules
 ├── machine/trait/             # 3: BTManaContainerTrait, ExtendedControlBusCircuitTrait, MysticSpireManaTrait
 ├── mixin/                     # IBloodAltarLogic
@@ -20,7 +20,7 @@ api/
 | Concern | Location |
 |---------|----------|
 | 图案与谓词 | `api/pattern/CMBlockMaps.java`（`BloodMagicRuneBlock: Map<Integer, Supplier<? extends Block>>`、`initBlocks()`）, `api/pattern/CMPredicates.java`（`BMRuneBlocks`，20 个血魔法符文方块） |
-| 生物效果 | `api/effect/`（16，均 `extends MobEffect`），注册在 `registry/CMMobEffects` |
+| 生物效果 | `api/effect/`（17，均 `extends MobEffect`），注册在 `registry/CMMobEffects`；`CollapseEffect` 另订阅 `MobEffectEvent.Added` 并实现周期瞬移 |
 | 魔力容器 trait | `api/machine/trait/BTManaContainerTrait.java` |
 | 尖塔魔力 trait | `api/machine/trait/MysticSpireManaTrait.java` |
 | 扩展总成电路 trait | `api/machine/trait/ExtendedControlBusCircuitTrait.java` |
@@ -40,7 +40,7 @@ api/
 - 物品/方块/流体引用必须用静态注册对象（`CMItems.X`, `CMBlocks.X`），不得字符串解析 + `ForgeRegistries` 查找。
 
 ## RECIPE LOGIC BOUNDARY
-`common/multiblock/ZenithMatrixMachine` 内的静态嵌套类 `ZenithMatrixRecipeLogic` 是本模块源码中唯一定义的 `RecipeLogic` 子类；`common/multiblock/CrossParallelManaMultiBlockMachine.createRecipeLogic()` 返回 CTNH-Lib 的 `CrossParallelRecipeLogic`。`api/recipe/customlogic/` 的 6 个类实现 `GTRecipeType.ICustomRecipeLogic`，只做配方匹配。约束以 `references/_architecture/AGENTS.md` §6 为准：
+本模块源码中的 `RecipeLogic` 子类为 `common/multiblock/ZenithMatrixMachine` 内的静态嵌套类 `ZenithMatrixRecipeLogic` 与 `common/multiblock/loom/RunicLoomMachine` 内的私有静态嵌套类 `LoomLogic`；`common/multiblock/CrossParallelManaMultiBlockMachine.createRecipeLogic()` 返回 CTNH-Lib 的 `CrossParallelRecipeLogic`。`api/recipe/customlogic/` 的 6 个类实现 `GTRecipeType.ICustomRecipeLogic`，只做配方匹配。约束以 `references/_architecture/AGENTS.md` §6 为准：
 
 - `RecipeLogic` 负责当前 recipe、工作状态、配方上下文，以及经 `ContentListMap.forEachEntry` 按 capability 顺序分发输出 tooltip。
 - 输出内容的解释属 `RecipeCapability` 自己的职责；**不要在 `RecipeLogic` 里加 capability 类型判断**。

@@ -1,7 +1,7 @@
 # CTNH-BIO MODULE
 
 ## OVERVIEW
-CTNH-Bio（包 `com.moguang.ctnhbio`，mod id `ctnhbio`）是 CTNH 的生物机械模块：Biomancy 风格的活体机器（宿主实体 + 活体多方块）、生物 recipe capability（实体 / 模型 / 营养 / Cogni 物品）、生物配方与资源生成，以及针对上游 mod 的 Mixin 兼容补丁。共 178 个 Java 文件。入口类：`CTNHBio`（mod 主类）、`CTNHBioGTAddon`（GT addon：配方 capability / 元素 / 配方 / 配方移除）、`CBConfig`（配置）；代理为 `CommonProxy` / `ClientProxy`。
+CTNH-Bio（包 `com.moguang.ctnhbio`，mod id `ctnhbio`）是 CTNH 的生物机械模块：Biomancy 风格的活体机器（宿主实体 + 活体多方块）、生物 recipe capability（实体 / 模型 / 营养 / Cogni 物品）、生物配方与资源生成，以及针对上游 mod 的 Mixin 兼容补丁。共 180 个 Java 文件。入口类：`CTNHBio`（mod 主类）、`CTNHBioGTAddon`（GT addon：配方 capability / 元素 / 配方 / 配方移除）、`CBConfig`（配置）；代理为 `CommonProxy` / `ClientProxy`。
 
 ## STRUCTURE
 源码根 `modules/CTNH-Bio/src/main/java/com/moguang/ctnhbio/`（括号内为该域 Java 文件数）
@@ -11,7 +11,7 @@ ctnhbio/
 ├─ CTNHBio.java / CTNHBioGTAddon.java / CBConfig.java   入口 / GT addon / 配置
 ├─ api/         (61) 活体机器基类与 block / blockentity / entity / item 层级、recipe capability、
 │                   实体与模型原料、属性算子、营养序列化
-├─ client/      (20) ClientProxy，model/（7），renderer/（5），ponder/（6），Text/ModelOutputLine
+├─ client/      (22) ClientProxy，model/（7），renderer/（5），ponder/（8），Text/ModelOutputLine
 ├─ common/      (7)  CommonProxy，condition/，item/，recipe/，serum/
 ├─ data/        (28) CBDatagen、CBElements，lang/，loot/，materials/，recipe/，tags/
 ├─ event/       (3)  EventHandler、ForgeEventHandler、TransformManager
