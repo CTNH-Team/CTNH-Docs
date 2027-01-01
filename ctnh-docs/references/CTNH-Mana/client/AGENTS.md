@@ -1,7 +1,7 @@
 # CTNH-MANA CLIENT DOMAIN
 
 ## OVERVIEW
-`client/` 是 CTNH-Mana 的客户端面（92 个 Java 文件）：`ClientProxy` 编排（动态渲染类型、维度特效与 shader、物品属性、Ponder 插件、烘焙模型包装）、Caduceus 轮盘菜单、模型（13）、Mana 自有 Ponder 插件与场景（21）、渲染器与粒子（46，含 `particle/IconParticle`）、奥术法杖输入与预览、预知第三只眼视野、器具扩散预览，以及亚尔夫海姆/虚境入侵的客户端表现。
+`client/` 是 CTNH-Mana 的客户端面（94 个 Java 文件）：`ClientProxy` 编排（动态渲染类型、维度特效与 shader、物品属性、Ponder 插件、烘焙模型包装）、Caduceus 轮盘菜单、模型（13）、Mana 自有 Ponder 插件与场景（21）、渲染器与粒子（48，含 `particle/{IconParticle, EpiphyllumBurstParticle}`）、奥术法杖输入与预览、预知第三只眼视野、器具扩散预览、许愿池流星演出，以及亚尔夫海姆/虚境入侵的客户端表现。
 
 ## STRUCTURE
 ```text
@@ -12,8 +12,8 @@ client/
 ├── ponder/                    # 21: 4 顶层 + machine/3 + mana/14
 │   ├── machine/               # 3: BroadcastChannelChange, SoulInfusionChange, SpireModeChange
 │   └── mana/                  # 14: ArcaneReactorScenes, DemonWillScenes, DoubtFluid, DysonBeamScenes, ElementRitualScenes, HellforgeScenes, IndustrialAltar, MagicRituals, MysticSpire, PonderParticleUtil, QuasarEyeScenes, RitualArrayScenes, RunicLoomScene, TerraPlate
-├── render/                    # 46: 45 顶层 + particle/IconParticle
-│   └── particle/              # IconParticle
+├── render/                    # 48: 46 顶层 + particle/2
+│   └── particle/              # IconParticle, EpiphyllumBurstParticle
 └── utils/                     # RenderUtils
 ```
 
@@ -25,7 +25,7 @@ client/
 | 维度特效 | `ClientProxy.registerDimensionEffects()`：`Alfheim.LEVEL.location()` → `AlfheimSky` |
 | shader | `ClientProxy.registerShaders()`：`forgotten_land`→`ForgottenLandEffect`、`field_blackstone`→`FieldBlackstoneEffect`、`alfheim_sky`→`AlfheimSky`、`destruction_transition`→`DestructionTransition`、`zenith` 与 `zenith_beam`（静态 getter 暴露） |
 | 物品属性谓词 | `ClientProxy.onClientSetup()`：`CMItems.SABER_WAND` 的 `wand_status`（由 `SaberWandItem.getBindMode` 决定）、`CMItems.CADUCEUS` 的 `tool_type`（读 NBT `caduceus_type_index`，除以 12）；`PrescientEyeItem::worn` 作为 Create 工程师护目镜佩戴谓词 |
-| 粒子 / 模型层 | `ClientProxy.onRegisterParticleProviders()`（`CMParticleTypes.INDEX_TARGET` → `IconParticle.Provider`）；`onRegisterLayerDefinitions()`（`CMModelLayers.init()`，注册 `NULL_BODY` / `COLLAPSE` / `COLLAPSER`） |
+| 粒子 / 模型层 | `ClientProxy.onRegisterParticleProviders()`（`CMParticleTypes.INDEX_TARGET` → `IconParticle.Provider`；`CMParticleTypes.CRYSTAL_EPIPHYLLUM_BURST` → `EpiphyllumBurstParticle`）；`onRegisterLayerDefinitions()`（`CMModelLayers.init()`，注册 `NULL_BODY` / `COLLAPSE` / `COLLAPSER`） |
 | 额外模型注册 | `ClientProxy.registerAdditionalModels()` → `DreamTreeModel.register(event)` 与 `event.register(UltraManaMistModel.HALO)` |
 | 烘焙模型包装 | `ClientProxy.onModifyBakingResult()`：`DreamTreeModel.wrap(event)` 替换亚尔夫海姆季节性方块与 Botania 花类世界模型；`UltraManaMistModel.wrap(event)` 把 `UltraManaMistModel.HALO`（`ctnhmana:item/ultra_mana_halo`）与 `GTMaterialItems.MATERIAL_ITEMS.get(TagPrefix.ingot, CMMaterials.Ultra_Mana)` 的 `inventory` 模型合并为未着色、最大自发光的烘焙模型 |
 | 渲染层兼容 | `ClientProxy.registerLegacyRenderLayers()`：按方块分组注册 cutout / cutoutMipped / translucent 渲染层 |
@@ -34,13 +34,14 @@ client/
 | 远视者之手预览 | `client/SeerHandOutline.java`：主手/副手 `SaberWandItem` 指向 `SeerHandBlockEntity` 时，经 Outliner 绘出 `defaultTarget()` 与 `target()` 区域 |
 | Ponder 插件 | `client/ponder/CTNHManaPonderPlugin.java`（`getModId` → `CTNHMana.MODID`；注册 `CTNHManaPonderScenes` 与 `CTNHManaPonderTags`） |
 | Ponder 场景/标签 | `client/ponder/CTNHManaPonderScenes.java`, `CTNHManaPonderTags.java`（标签 `Mana`，经 `CTNHPonderTagHelper` 注册；汇总花格箱、元素中继/仪式祭坛、符文立架、尖塔、工业血之祭坛、`HELLFORGE`、`ETERNAL_WELL_OF_SUFFER`、恶魔意志发电机、仪式机械阵列、戴森光束、类星体之眼、AHCC、烈焰人、仪式推测杖、怀疑液与泰拉凝聚板） |
-| Ponder 场景组 | `client/ponder/mana/`：`RunicLoomScene` 提供 `runic_loom/common`（组件 `RUNIC_LOOM` / `ELEMENT_ENERGY_HATCH` / `SPIRIT_CATALYST_HATCH` / `EMPTY_RUNE`）；`ElementRitualScenes` 提供花格箱 / 元素中继 / 元素仪式祭坛的思索脚本（`flowerBox` / `relay` / `altar`），`CTNHManaPonderScenes` 以 `CMBlocks.FLOWER_BOX` / `ELEMENT_RELAY` / `Botania.ELEMENT_RITUAL_ALTAR` / `CMBlocks.RUNE_STAND` 为组件注册这些 storyboard；`MysticSpire`（奥法尖塔三幕）、`IndustrialAltar`（工业血之祭坛 2→3→4→3 级结构演算）、`HellforgeScenes`（`HELLFORGE` / `ETERNAL_WELL_OF_SUFFER` 的意志与链接）、`DemonWillScenes`（恶魔意志发电机的摆放 / 发电 / 升级）、`RitualArrayScenes`、`DysonBeamScenes`、`QuasarEyeScenes`、`ArcaneReactorScenes`、`MagicRituals`（烈焰人 / 仪式推测杖）、`DoubtFluid`（怀疑液获取与自动化）、`TerraPlate`（泰拉凝聚板）、`PonderParticleUtil` |
+| Ponder 场景组 | `client/ponder/mana/`：`RunicLoomScene` 提供 `runic_loom/common`（组件 `RUNIC_LOOM` / `ELEMENT_ENERGY_HATCH` / `SPIRIT_CATALYST_HATCH` / `EMPTY_RUNE`）；`ElementRitualScenes` 提供花格箱 / 元素中继 / 元素仪式祭坛的思索脚本（`flowerBox` / `relay` / `altar`），`CTNHManaPonderScenes` 以 `CMBlocks.FLOWER_BOX` / `ELEMENT_RELAY` / `Botania.ELEMENT_RITUAL_ALTAR` / `CMBlocks.RUNE_STAND` 为组件注册这些 storyboard；`MysticSpire`（奥法尖塔三幕）、`IndustrialAltar`（工业血之祭坛 2→3→4→3 级结构演算）、`HellforgeScenes`（`HELLFORGE` / `ETERNAL_WELL_OF_SUFFER` 的意志与链接）、`DemonWillScenes`（`demon_will/{placement,generation,upgrades}`：定位两块恶魔合金区块、浓度差发电与两侧迁移、低浓度与高侧 9999 清空、宝珠/意志核心专精与符文效果）、`RitualArrayScenes`、`DysonBeamScenes`、`QuasarEyeScenes`、`ArcaneReactorScenes`、`MagicRituals`（烈焰人 / 仪式推测杖）、`DoubtFluid`（怀疑液获取与自动化）、`TerraPlate`（泰拉凝聚板）、`PonderParticleUtil` |
+| 许愿池流星演出 | `client/render/WishMeteors.java`（`WishingWill.clientTick()` 在 `stars != 0`、结构成型且 `recipeLogic.isWorking()` 时调用 `WishMeteors.emit(this, stars, startTick)`；单抽 1 条轨道、十连 10 条，颜色取 `WishPool.starGroup` 星档，`PRISMATIC` 逐刻改变星核色，`IMPACT = WishPool.DURATION - 12` 触水时绽开星屑） |
 | Ponder 机器界面 | `client/ponder/mana/IndustrialAltar.java`（`MachineUI.of(GTMachines.FLUID_IMPORT_HATCH[GTValues.EV]).scale(0.6f)`，摆 EV 流体输入仓面板、`tank(0)` 演示生命源质）、`client/ponder/mana/MysticSpire.java`（`MachineUI.of(CMMultiblockMachines.MysticSpire).scale(0.6f).forceMultiblockActivated()`，摆尖塔主方块面板、`slot(0)` 演示升级符文） |
 | 尖塔模式讲解 | `client/ponder/mana/MysticSpire.Scene3`：`showModeUi(scene, util, pos, mode, buttonIndex)` 先经 `SpireModeChange.apply` 把 `MysticSpire.MODE` 切到该模式，再用 `outlineButton` 框住对应按钮（聚焦 0→0、火花扩散 1→3、凝聚扩散 2→1、中转 3→2） |
 | Ponder 机器编辑 | `client/ponder/machine/`（`SpireModeChange` 写 `MysticSpire.MODE`、`BroadcastChannelChange` 写 `RedstoneSignalBroadcastHatch.channel`、`SoulInfusionChange` 写 `EternalWosMachine.soul_infusion_mode`；均实现 `MachineEdit`，`revert` 写回改动前的值） |
 | Ponder 构建器适配 | `client/ponder/CTNHManaPonderSceneBuilder.java` |
 | 模型 | `client/model/`（13） |
-| 渲染器 | `client/render/`（45 顶层 + `particle/IconParticle`）：`AlfheimSky`, `DestructionTransition`, `DreamTreeModel`, `RuinWater`, `DisplacementEcho`, `NullField`, `UltraManaMistModel`, `InstrumentCrystalRenderer`, 实体/机器/BE/动态渲染器 |
+| 渲染器 | `client/render/`（46 顶层 + `particle/{IconParticle, EpiphyllumBurstParticle}`）：`AlfheimSky`, `DestructionTransition`, `DreamTreeModel`, `RuinWater`, `DisplacementEcho`, `NullField`, `UltraManaMistModel`, `InstrumentCrystalRenderer`, `WishMeteors`, 实体/机器/BE/动态渲染器 |
 | 预知第三只眼视野 | `client/EyeVision.java`（`PrescientEyeItem` 提示、`EYE_SIGHT` / `EYE_ORE` / `EYE_AURA` / `EYE_FLUID` 按键、向服务端发 `EyeSurveyPacket`、客户端矿石透视框渲染）；服务端 `EyeSurveyPacket` 打开 `EyeSurveyFactory` 或回传 `EyeSurveyPacket.Permission` |
 | 器具圣械扩散预览 | `client/InstrumentDiffusionPreview.java`（由 `ShroudTerminalItem` 潜行右击 `SacredInstrumentMachine` 切换，按 `SacredInstrumentMachine.PULSES` 绘制覆盖轮廓，10 秒后过期，只读客户端状态） |
 | 虚境客户端镜像 / 季节演出 | `client/ZenithInvadeClient.java`, `client/ZenithMatrixEffect.java`；季节演出 `client/render/DestructionTransition.java` |
@@ -57,6 +58,8 @@ client/
 - `CMModelLayers` 定义在注册域，`ClientProxy.onRegisterLayerDefinitions()` 负责向 `EntityRenderersEvent.RegisterLayerDefinitions` 注册 `NULL_BODY` / `COLLAPSE` / `COLLAPSER` 图层。
 - `DreamTreeModel` 与 `UltraManaMistModel` 只在 `ClientProxy.onModifyBakingResult()` 中包装烘焙结果：`UltraManaMistModel.wrap(event)` 把 `UltraManaMistModel.HALO` 与 `ultra_mana_ingot` 背包模型合并，输出未着色、最大自发光的烘焙模型；`ClientProxy.registerAdditionalModels()` 注册 `UltraManaMistModel.HALO`。
 - `EyeVision` 与 `InstrumentDiffusionPreview` 只做客户端提示、视野与扩散预览，不写服务端状态；视野权限由 `EyeSurveyPacket` / `EyeSurveyPacket.Permission` 与 `PrescientEyeItem.canSurvey` 判定。
+- `WishMeteors` 只在 `WishingWill.clientTick()` 中经 `WishMeteors.emit` 发射，读取同步的 `stars` / `startTick` 与实际进度，不写抽数、奖励或配方状态；`PRISMATIC` 星档每刻按 HSV 变色，十连以池心为中点排列轨道。
+- `EpiphyllumBurstParticle` 由 `ClientProxy.onRegisterParticleProviders()` 挂到 `CMParticleTypes.CRYSTAL_EPIPHYLLUM_BURST`，对应 `CrystalEpiphyllumBlockEntity` 碎裂时的粒子事件。
 
 ## ANTI-PATTERNS
 - 把 Mana 的 Ponder 场景/标签/插件搬到 CTNH-Core 或 CTNH-Lib（共享 builder 才归 Lib）。
@@ -75,10 +78,11 @@ client/
 - 改动奥术精灵法杖输入、远视者之手预览或物品属性谓词。
 - 改动亚尔夫海姆维度特效、季节演出、虚境入侵的客户端表现或烘焙模型包装。
 - 改动预知第三只眼视野、器具圣械扩散预览或 `EyeSurveyPacket` 的客户端交互。
+- 改动许愿池流星演出（`client/render/WishMeteors.java`）或产魔花碎裂粒子（`EpiphyllumBurstParticle`）。
 - 新增 shader、粒子类型、动态渲染类型或模型层。
 
 ## SOURCE OF TRUTH
-- `client/ClientProxy.java`（注册与编排）、`client/ponder/CTNHManaPonderPlugin.java`、`client/EyeVision.java`、`client/InstrumentDiffusionPreview.java`。
+- `client/ClientProxy.java`（注册与编排）、`client/ponder/CTNHManaPonderPlugin.java`、`client/EyeVision.java`、`client/InstrumentDiffusionPreview.java`、`client/render/WishMeteors.java`。
 - 共享 Ponder builder：`references/CTNH-Lib/client/AGENTS.md`。
 
 ## WORKFLOW
