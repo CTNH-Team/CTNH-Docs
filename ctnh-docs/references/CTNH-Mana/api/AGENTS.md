@@ -40,7 +40,7 @@ api/
 - 物品/方块/流体引用必须用静态注册对象（`CMItems.X`, `CMBlocks.X`），不得字符串解析 + `ForgeRegistries` 查找。
 
 ## RECIPE LOGIC BOUNDARY
-本模块源码中的 `RecipeLogic` 子类为 `common/multiblock/ZenithMatrixMachine` 内的静态嵌套类 `ZenithMatrixRecipeLogic` 与 `common/multiblock/loom/RunicLoomMachine` 内的私有静态嵌套类 `LoomLogic`；`common/multiblock/CrossParallelManaMultiBlockMachine.createRecipeLogic()` 返回 CTNH-Lib 的 `CrossParallelRecipeLogic`。`api/recipe/customlogic/` 的 6 个类实现 `GTRecipeType.ICustomRecipeLogic`，只做配方匹配。约束以 `references/_architecture/AGENTS.md` §6 为准：
+本模块源码中的 `RecipeLogic` 子类为 `common/multiblock/ZenithMatrixMachine` 内的静态嵌套类 `ZenithMatrixRecipeLogic`、`common/multiblock/loom/RunicLoomMachine` 内的私有静态嵌套类 `LoomLogic`，以及 `common/multiblock/WishingWill.createRecipeLogic()` 返回的匿名 `RecipeLogic` 子类（负责许愿池抽数、奖励整批预生成与输出堵塞重试）；`common/multiblock/CrossParallelManaMultiBlockMachine.createRecipeLogic()` 返回 CTNH-Lib 的 `CrossParallelRecipeLogic`。`api/recipe/customlogic/` 的 6 个类实现 `GTRecipeType.ICustomRecipeLogic`，只做配方匹配。约束以 `references/_architecture/AGENTS.md` §6 为准：
 
 - `RecipeLogic` 负责当前 recipe、工作状态、配方上下文，以及经 `ContentListMap.forEachEntry` 按 capability 顺序分发输出 tooltip。
 - 输出内容的解释属 `RecipeCapability` 自己的职责；**不要在 `RecipeLogic` 里加 capability 类型判断**。

@@ -1,7 +1,7 @@
 # CTNH-MANA MIXIN DOMAIN
 
 ## OVERVIEW
-对 Ars Nouveau、Blood Magic、Botania、AE2、Create、Embeddium、EMI、Forge 与 Minecraft 本体的兼容补丁（49 个 Java 文件；`mixin/ars/StoredItemStackMixin` 整体注释、未登记），配置写在 `src/main/resources/ctnhmana.mixins.json`（`mixins` 39 条 + `client` 9 条）。
+对 Ars Nouveau、Blood Magic、Botania、AE2、Create、Embeddium、EMI、Forge、GTCEu 与 Minecraft 本体的兼容补丁（51 个 Java 文件；`mixin/ars/StoredItemStackMixin` 整体注释、未登记），配置写在 `src/main/resources/ctnhmana.mixins.json`（`mixins` 41 条 + `client` 9 条）。
 
 ## STRUCTURE
 ```text
@@ -14,13 +14,14 @@ mixin/
 ├── embeddium/                 # 1: RuinWaterSpriteCacheMixin
 ├── emi/                       # 1: TagEmiIngredientMixin
 ├── forge/                     # 2: RuinWaterTextureMixin, ShroudDamageMixin
+├── gtceu/                     # 2: BedrockFluidVeinMixin, FluidDrillLogicMixin
 └── minecraft/                 # 18: CurseEyeMixin, EntityAccessor, FieldBlackstoneMixin, FlowerDecayMixin, GlimmeringWaterMixin, ItemEntityAccessor, ManaBeeHomeMixin, ManaHiveTypeMixin, ManaHoneyDispenserMixin, ManaHoneyMixin, NullAttackMixin, NullBeeAccessor, NullDeviceData, NullShulkerMixin, PixieDuplicationMixin, RuinSpriteMixin, ShroudArmorMixin, SkyDestroyerExhaustionMixin
 ```
 
 ## WHERE TO LOOK
 | Concern | Location |
 |---------|----------|
-| Mixin 配置 | `src/main/resources/ctnhmana.mixins.json`（`package: com.magicbee.ctnhmana.mixin`、`compatibilityLevel: JAVA_17`、`refmap: mixins.ctnhmana.refmap.json`、`mixins` 39 条、`client` 9 条、`minVersion: 0.1`） |
+| Mixin 配置 | `src/main/resources/ctnhmana.mixins.json`（`package: com.magicbee.ctnhmana.mixin`、`compatibilityLevel: JAVA_17`、`refmap: mixins.ctnhmana.refmap.json`、`mixins` 41 条、`client` 9 条、`minVersion: 0.1`） |
 | 客户端条目 | `minecraft.FieldBlackstoneMixin`, `botania.MushroomSparkleMixin`, `minecraft.GlimmeringWaterMixin`, `minecraft.RuinSpriteMixin`, `forge.RuinWaterTextureMixin`, `embeddium.RuinWaterSpriteCacheMixin`, `minecraft.CurseEyeMixin`, `create.ArmInteractionPointHandlerMixin`, `create.ArmRendererMixin` |
 | AE2 补丁 | `mixin/ae2/`（7）：网格节点/干扰节点/网络存储/量子隧道容量与路径，以及入侵期间的无线终端与菜单主机封锁（`WirelessTerminalItemMixin`, `WirelessTerminalMenuHostMixin`） |
 | Ars Nouveau 补丁 | `mixin/ars/`（4）：容器/药水瓶与 EMI 讲台处理器；`StoredItemStackMixin` 全文件注释、未登记 |
@@ -28,6 +29,7 @@ mixin/
 | Botania 补丁 | `mixin/botania/`（5）：实体、箱中花、魔力池方块实体、Forge 网络包与蘑菇粒子 |
 | Create 补丁 | `mixin/create/`（7）：动力臂/机械手/部署器/远视者之手相关访问器与行为适配（`ArmBlockEntityAccessor`, `DeployerFakePlayerAccessor`, `ArmInteractionPointHandlerMixin`, `ArmRendererMixin`, `DeployerBlockEntityMixin`, `SeerBeltMixin`, `SeerDepotMixin`） |
 | Embeddium / EMI / Forge 补丁 | `mixin/embeddium/RuinWaterSpriteCacheMixin.java`；`mixin/emi/TagEmiIngredientMixin.java`；`mixin/forge/{RuinWaterTextureMixin, ShroudDamageMixin}.java`（`ShroudDamageMixin` 读 `CMDamageTypes.IS_SHROUD`） |
+| GTCEu 补丁 | `mixin/gtceu/`（2）：`BedrockFluidVeinMixin`（`@Mixin(BedrockFluidVeinSavedData)`：初始化时移除亚尔夫海姆 `veinId == null` 缓存，`getFluidVeinWorldEntry` 经 `AlfheimFluidVeins.seasonalEntry` 切换泉矿脉并写回条目）；`FluidDrillLogicMixin`（`@Pseudo` `@Mixin(FluidDrillLogic.class, targets = "io.github.cpearl0.ctnhcore.common.machine.multiblock.electric.INFFluidDrillLogic")`：`getFluidDrillRecipe` 开头按当前区块重取 `veinFluid`） |
 | Minecraft 补丁 | `mixin/minecraft/`（18）：`ManaBee*` / `ManaHoney*` / `ManaHiveTypeMixin`、`Null*` / `NullAttackMixin`、`ShroudArmorMixin`、`SkyDestroyerExhaustionMixin`、`PixieDuplicationMixin`、`GlimmeringWaterMixin`、`FieldBlackstoneMixin`、`RuinSpriteMixin`、`FlowerDecayMixin`、`CurseEyeMixin` 与 `EntityAccessor` / `ItemEntityAccessor` |
 
 ## CONVENTIONS
@@ -39,6 +41,7 @@ mixin/
 - `BloodAltarMixin` 通过 `api/mixin/IBloodAltarLogic` 的 `CM$` 方法暴露祭坛逻辑；`DungeonSynthesizerMixin` 只负责在矿工房间放置成功后调用 `MinerEliteHandler.trySpawnMinerElite`。
 - 魔法兼容面横跨 mixin、配方 builder、集成与客户端包四处，改动一个集成面时四处同查。
 - 虚境伤害相关补丁统一识别 `CMDamageTypes.IS_SHROUD`；Create 动力设备补丁与 `common/kinetics/*`、`registry/CMKinetics` 成对检查。
+- `mixin/gtceu/` 只处理亚尔夫海姆流体矿脉：`BedrockFluidVeinMixin` 在 `BedrockFluidVeinSavedData` 初始化时清理空矿脉缓存，并在 `getFluidVeinWorldEntry` 把季节切换结果写回 `veinFluids` 与标脏，保证探矿、钻井与消耗次数共用同一存档条目；`FluidDrillLogicMixin` 用 `@Pseudo` 同时作用于上游 `FluidDrillLogic` 与 CTNH-Core 的 `INFFluidDrillLogic`，仅在 `Alfheim.LEVEL` 重查区块流体，不改正在运行的配方结算。
 
 ## ANTI-PATTERNS
 - 改动注入点前不核对上游目标成员（成员名/描述符随上游版本变化）。
@@ -52,7 +55,8 @@ mixin/
 适用于 `src/main/java/com/magicbee/ctnhmana/mixin` 与 `src/main/resources/ctnhmana.mixins.json`。
 
 ## READ WHEN
-- 给 Ars Nouveau、Blood Magic、Botania、AE2、Create、Embeddium、EMI、Forge 或 Minecraft 实体/方块/渲染打补丁。
+- 给 Ars Nouveau、Blood Magic、Botania、AE2、Create、Embeddium、EMI、Forge、GTCEu 或 Minecraft 实体/方块/渲染打补丁。
+- 改动亚尔夫海姆泉矿脉的季节切换或钻机取配方逻辑（`mixin/gtceu/*`）。
 - 新增、删除或重命名 mixin 类并同步 JSON 条目。
 - 改动访问器暴露的成员或 `IBloodAltarLogic` 契约。
 

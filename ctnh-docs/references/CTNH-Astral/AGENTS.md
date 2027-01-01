@@ -1,17 +1,17 @@
 # CTNH-ASTRAL MODULE
 
 ## OVERVIEW
-CTNH-Astral 是 CTNH 的星界模块，包根 `com.ctnh.ctnhastral`，mod id `ctnhastral`，164 个 Java 文件。承载天体与星球内容：火箭组装 / 发射 / 星图选点 / 跨维度落地、火箭燃料储罐与燃料加注、按 Δv 计算的真实燃料消耗、月球与火星等自定义维度、类型化环境模型（气压 / 气体分压 / 温度 / 腐蚀 / 辐射）与背景辐射接入、月球矿脉与基岩矿储量（`MoonVein` / `OreKind` / `OreGrade`、`PlanetReserves` 账本、勘探仪与基岩矿机）、粗矿物品与分级研磨、GTCEu 材料与元素、真空密封附魔与医疗条件桥、TerraBlender 生物群系区域、天空行星渲染，以及集中式世界生成（生物群系 / 维度 / 密度函数 / 噪声设置 / 结构 / 地物 / 地形 / 矿脉）。入口类：`CTNHAstral`（mod 主类）、`CTNHAstralGTAddon`（GT addon，注册 tag prefix / 元素 / 配方）；代理为 `CommonProxy` / `ClientProxy`。
+CTNH-Astral 是 CTNH 的星界模块，包根 `com.ctnh.ctnhastral`，mod id `ctnhastral`，165 个 Java 文件。承载天体与星球内容：火箭组装 / 发射 / 星图选点 / 跨维度落地、火箭燃料储罐与燃料加注、按 Δv 计算的真实燃料消耗、月球与火星等自定义维度、类型化环境模型（气压 / 气体分压 / 温度 / 腐蚀 / 辐射）与背景辐射接入、月球矿脉与基岩矿储量（`MoonVein` / `OreKind` / `OreGrade`、`PlanetReserves` 账本、勘探仪与基岩矿机）、粗矿物品与分级研磨、GTCEu 材料与元素、真空密封附魔与医疗条件桥、TerraBlender 生物群系区域、天空行星渲染，以及集中式世界生成（生物群系 / 维度 / 密度函数 / 噪声设置 / 结构 / 地物 / 地形 / 矿脉）。入口类：`CTNHAstral`（mod 主类）、`CTNHAstralGTAddon`（GT addon，注册 tag prefix / 元素 / 配方）；代理为 `CommonProxy` / `ClientProxy`。
 
 ## STRUCTURE
 源码根 `modules/CTNH-Astral/src/main/java/com/ctnh/ctnhastral/`（括号内为该域 Java 文件数）
 
 ```text
-ctnhastral/                                     # 共 164 个 Java 文件
+ctnhastral/                                     # 共 165 个 Java 文件
 ├── CTNHAstral / CTNHAstralGTAddon              # mod 入口、GT addon
 ├── api/        (1)   loot/LootBuilder
-├── client/     (11)  ClientEnvironmentTemperature, ClientProxy, RocketLaunchHud,
-│                     emi/GradedOreProcessing,
+├── client/     (12)  ClientEnvironmentTemperature, ClientProxy, RocketLaunchHud,
+│                     emi/GradedOreProcessing, emi/LunarVeinDiagram,
 │                     gui/screen/{CelestialSelectionScreen, RocketFuelScreen},
 │                     render/{AtmosphericPlanetEffects, MoonEffects, OverworldPlanetSky,
 │                             PlanetSkyRenderer, SiliconCrystalColors}
@@ -104,7 +104,8 @@ ctnhastral/                                     # 共 164 个 Java 文件
 | 月球矿脉与矿块 | `common/ore/{MoonVein, OreGrade, OreKind}.java`, `registry/worldgen/AstralOreBlocks.java`, `data/worldgen/ore/{PlanetOres, PlanetVeinLayout}.java` |
 | 基岩矿储量账本 | `common/ore/PlanetReserves.java`（`record` / `mine` / `remaining` / `composition` / `ready`），SavedData 键 `ctnhastral_planet_reserves` |
 | 勘探仪与手持基岩矿机 | `common/ore/PlanetMiningTools.java`（`planetary_prospector`、`bedrock_drill_1`～`bedrock_drill_4`、`addRecipes`） |
-| 粗矿物品与矿石加工配方 | `registry/worldgen/AstralOreItems.java`（`poorRaw` / `richRaw` 前缀）、`data/AstralOreRecipes.java`（粗矿研磨）、`client/emi/GradedOreProcessing.java`（贫瘠 / 富集粗矿 EMI 矿石加工图） |
+| 粗矿物品与矿石加工配方 | `registry/worldgen/AstralOreItems.java`（`poorRaw` / `richRaw` 前缀）、`data/AstralOreRecipes.java`（粗矿研磨）、`client/emi/GradedOreProcessing.java`（贫瘠 / 富集粗矿 EMI 矿石加工图与矿脉图注册入口） |
+| 月球矿脉 EMI 图 | `client/emi/LunarVeinDiagram.java`（按 `MoonVein` 注册 `GTOreVeinEmiCategory` 矿脉图，`PlanetMiningTools.PROSPECTOR` 作工作站；显示矿脉名、矿物权重、生成范围与基岩标记） |
 | 材料 / 元素 / tag prefix | `data/{CAMaterials, CAElements, CATagPrefixes, GTMateralAdjust}.java` |
 | 配方 | `data/{CARecipes, AstralOreRecipes}.java`, `registry/{CARecipeTypes, CARecipeConditions, CARecipeModifiers}.java` |
 | 世界生成键表 | `data/worldgen/WorldgenKeys.java`（`Biomes`, `Dimensions`, `DimensionTypes`, `NoiseSettings`, `Density`, `ConfiguredFeatures`, `PlacedFeatures`, `Structures`, `StructureSets`, `BiomeTags`） |
@@ -116,13 +117,13 @@ ctnhastral/                                     # 共 164 个 Java 文件
 | 数据生成 | `common/CommonProxy.gatherData()`（`CAWorldgen.addRegistries(...)` + `Registries.DAMAGE_TYPE`）、`data/{CADamageTypeTagsProvider, tags/CABiomeTagsProvider, tags/CAFluidTagsProvider}.java`, `registry/sound/CASoundDefinitionsProvider.java` |
 | 语言 | `data/lang/{ChineseLangHandler, EnglishLangHandler}.java` |
 | 上游 / 原版补丁 | `mixin/`（`minecraft/`, `gtceu/`）, `src/main/resources/ctnhastral.mixins.json` |
-| 资源 | `src/main/resources/assets/ctnhastral/`（models, shaders, sounds, textures；行星天空贴图在 `textures/environment/planets/`；流体贴图在 `textures/block/fluids/`）、`src/main/resources/assets/gtceu/`（`material_sets/starsteel`）、`src/main/resources/data/ctnhastral/`（biome, tags）、`src/main/resources/data/minecraft/tags/worldgen/biome/`、`src/main/resources/licenses/`（`galacticraft-sky.txt`）、`src/generated/resources/` |
+| 资源 | `src/main/resources/assets/ctnhastral/`（models, shaders, sounds, textures；行星天空贴图在 `textures/environment/planets/`；流体贴图在 `textures/block/fluids/`；矿块母岩贴图在 `textures/block/stones/`、`textures/block/moon/geology/`、`textures/block/mars/`、`textures/block/silicon_crystal/`，矿块叠加贴图在 `textures/block/ore/`）、`src/main/resources/assets/gtceu/`（`material_sets/starsteel`）、`src/main/resources/data/ctnhastral/`（biome, tags）、`src/main/resources/data/minecraft/tags/worldgen/biome/`、`src/main/resources/licenses/`（`galacticraft-sky.txt`）、`src/generated/resources/` |
 
 ## DOMAIN GUIDE ROUTING
 | Source area | Guide | Read before |
 |-------------|-------|-------------|
 | `api/**` | `ctnh-docs/references/CTNH-Astral/api/AGENTS.md` | 新增战利品表构建器或公共 API 面 |
-| `client/**` | `ctnh-docs/references/CTNH-Astral/client/AGENTS.md` | 修改代理启动、火箭 HUD、星图与燃料界面、天空行星渲染与着色器、EMI 粗矿加工图 |
+| `client/**` | `ctnh-docs/references/CTNH-Astral/client/AGENTS.md` | 修改代理启动、火箭 HUD、星图与燃料界面、天空行星渲染与着色器、EMI 粗矿加工图与月球矿脉图 |
 | `common/**` | `ctnh-docs/references/CTNH-Astral/common/AGENTS.md` | 修改机器、火箭 / 燃料与转移、航天物理、环境 / 氧气系统、医疗与背景辐射、方块、网络、月球矿脉与储量、矿机 |
 | `data/**` | `ctnh-docs/references/CTNH-Astral/data/AGENTS.md` | 新增材料、元素、tag prefix、配方、燃料标签、环境定义、世界生成（含月球矿脉与玄武岩地貌）、语言 |
 | `mixin/**` | `ctnh-docs/references/CTNH-Astral/mixin/AGENTS.md` | 打补丁到 MC 区块生成 / 网络包处理 / GT 勘探地图 |
@@ -140,8 +141,8 @@ ctnhastral/                                     # 共 164 个 Java 文件
 - **火箭燃料与飞行预算**：`common/space/RocketFuelTypes` 维护内置燃料表与 `ctnhastral:rocket_fuel/tierN` 标签默认值，`common/space/RocketPhysics` 把一次星际任务拆成升空 / 转移 / 降落三段 Δv 并用齐奥尔科夫斯基公式换算燃料体积；`CASpaceTiers` 的 tier 只作推荐档位提示，目的地可达性由 Δv 需求与火箭实体余量决定。燃料权威值保存在 `RocketContraptionEntity`，组装平台字段只做镜像。
 - **背景辐射单向接入**：`AstralRadiationBackground` 以 `CTNHRadiation.registerBackground(...)` 注册 Astral 本底 provider，把 `CAEnvironments.RADIATION` 的 `rate()` 换算成 Sv/h；环境辐射为 0 时不表态，上方有遮挡方块时返回 0。`MedicalConditionEventHandler` 不直接推进辐射医疗条件。
 - **月球液体分层**：`NoiseGeneratorSettings` 的 defaultFluid 只描述海平面流体，月球噪声设置的 defaultFluid 为空气；`CAWorldgen.LAVA_LEVELS` 只登记 `MOON` / `MARS` / `ASTRAL_PLANET` / `ORBIT` 四个噪声设置，`CAWorldgen.fluidPicker(...)` 对未登记的设置返回 `null`（不改写 `globalFluidPicker`）。月球卤水由 `MoonSubsurfaceSea` 的地形调色板写入。
-- **月球矿脉与基岩储量**：`MoonVein` / `OreKind` / `OreGrade` 决定矿脉矿物组合与品位；`PlanetOres.generate` 在月球装饰阶段由 `ChunkGeneratorMixin.ctnhastral$mineralize` 调用，区块矿藏计数经 `PlanetReserves.record` 写入服务端 SavedData，`PlanetReserves` 只允许服务端线程访问，`ready` 要求整个矿藏区块集齐，`mine` 按等级在 `COST` 上扣除储量并产出 `AstralOreItems.product` 分级产物。`PlanetMiningTools` 的 `planetary_prospector` 读取矿脉组成 / 品位 / 基岩矿余量，`bedrock_drill_1`～`bedrock_drill_4` 开采月球基岩矿。
-- **粗矿分级**：`AstralOreItems` 以 `poorRaw` / `richRaw` 两个 GT `TagPrefix` 生成 `poor_raw_<material>` / `rich_raw_<material>` 物品（普通粗矿走 `TagPrefix.rawOre`），`OreGrade.crushedCount()` 决定研磨产量；`AstralOreRecipes` 为每个材料与 `POOR` / `RICH` 生成 `MACERATOR_RECIPES` 粗矿→粉碎矿（`ORE_CRUSHING` 分类），`GradedOreProcessing` 为同两组注册 EMI 矿石加工图。
+- **月球矿脉与基岩储量**：`MoonVein` / `OreKind` / `OreGrade` 决定矿脉矿物组合与品位；`PlanetVeinLayout.at` 生成 1～3 区块深层矿点，`PlanetVeinLayout.shallowAt` 生成独立 1 区块浅层矿点，`PlanetOres.generate` 在月球装饰阶段由 `ChunkGeneratorMixin.ctnhastral$mineralize` 调用并对深层 / 浅层分别矿化，区块矿藏计数经 `PlanetReserves.record` 写入服务端 SavedData；`PlanetReserves` 只允许服务端线程访问，`ready` 要求整个矿藏区块集齐，`mine` 按等级在 `COST` 上扣除储量并产出 `AstralOreItems.product` 分级产物。`AstralOreBlocks` 按 `MoonVein` 逐脉注册基岩矿块与枯竭矿块（`OreKind.hasLegacyBedrock()` 的 8 种矿物按 `OreGrade` 另注册单矿基岩矿块）。`PlanetMiningTools` 的 `planetary_prospector` 读取浅层 / 深层矿脉组成、品位与基岩矿余量，`bedrock_drill_1`～`bedrock_drill_4` 开采月球基岩矿。
+- **粗矿分级**：`AstralOreItems` 以 `poorRaw` / `richRaw` 两个 GT `TagPrefix` 生成 `poor_raw_<material>` / `rich_raw_<material>` 物品（普通粗矿走 `TagPrefix.rawOre`），`OreGrade.crushedCount()` 决定研磨产量；`AstralOreRecipes` 为每个材料与 `POOR` / `RICH` 生成 `MACERATOR_RECIPES` 粗矿→粉碎矿（`ORE_CRUSHING` 分类）；`GradedOreProcessing` 先经 `LunarVeinDiagram` 为每条 `MoonVein` 注册 `GTOreVeinEmiCategory` 矿脉图，再为 `POOR` / `RICH` 注册 EMI 矿石加工图（`ConfigHolder.INSTANCE.compat.hideOreProcessingDiagrams` 开启时只跳过矿石加工图）。
 - **Astral 自有流体贴图**：`assets/ctnhastral/textures/block/fluids/`，每种流体（`acid`、`moon_enriched_brine`、`seawater`、`starlight`、`starmetal`）都有 `fluid.<name>.png`、`fluid.<name>_flow.png` 与对应 `.png.mcmeta` 动画配置（`frametime: 2`）。
 - **静态材料模型**：`assets/gtceu/models/item/material_sets/starsteel/**` 与 `assets/gtceu/textures/item/material_sets/starsteel/` 是 `StarsteelIcon` 的静态模型 / 贴图资源，随 GTCEu 命名空间查找，不是生成物；vanilla 金属粗矿模型在 `assets/gtceu/models/item/` 的 `poor_raw_*` / `rich_raw_*` 文件与 `material_sets/` 下的 `poor_raw_ore` / `rich_raw_ore` 模型。
 
@@ -173,7 +174,7 @@ ctnhastral/                                     # 共 164 个 Java 文件
 
 ## READ WHEN
 - 新增或修改星界内容、材料、世界生成、维度、火箭、环境或氧气代码。
-- 调整月球矿脉、基岩矿储量、粗矿物品 / 研磨配方、勘探仪或基岩矿机。
+- 调整月球矿脉、基岩矿储量、粗矿物品 / 研磨配方、月球矿脉 EMI 图、勘探仪或基岩矿机。
 - 改动区块生成 / 网络包处理 / GT 勘探地图相关的 mixin 钩子。
 - 修改火箭跨维度转移的状态持久化与落点逻辑。
 - 修改火箭燃料储罐、燃料加注界面或 Δv / 燃料消耗模型。
