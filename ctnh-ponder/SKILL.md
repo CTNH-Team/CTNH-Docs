@@ -171,7 +171,9 @@ sceneId 的取名习惯、要讲的步骤，这些本来就不在代码里，搜
 
 1. **确定锚点与 sceneId。** 锚点必须有 Ponder 组件身份——`getId()` 可直接取自注册对象。
    sceneId 用稳定的蛇形名（`neutron_activator_building`、`coke_oven_building`、`meadow_common`），
-   因为 sceneId 同时决定 lang key 与 storyboard 文件名。
+   它决定 lang key 与 `/ponder <sceneId>`，并且应在模块内唯一（跨模块也避免重名）；**不决定 storyboard 路径或文件名**。
+   路径只由 `addStoryBoard("<path>", ...)` 的第一个参数指定，可以按机器分组（如
+   `ahcc/startup` 对应 sceneId `ahcc_startup`）。
 2. **自动生成 storyboard NBT。** 不要手搭、更不要手写二进制：先写一份 JSON 蓝图，
    再用零依赖脚本产出 `.nbt`。完整规范见
    [references/storyboard-nbt.md](references/storyboard-nbt.md)，样例蓝图见
@@ -205,6 +207,8 @@ sceneId 的取名习惯、要讲的步骤，这些本来就不在代码里，搜
    - **不要**在场景里重新推导结构或从字符串查方块。
 4. **注册场景。** 在模块的 `*PonderScenes.register(helper)` 中加一条
    `helper.forComponents(<锚点>.getId()).addStoryBoard("<path>", <Scene>::<Method>, <Tags>.XXX);`
+   这里注册的是 `<path>`（NBT 相对路径）；真正的 sceneId 是该 `<Method>` 内 `title(...)` 的第一个参数。
+   查已有场景的 sceneId 要沿注册行找到场景方法再读 `title(...)`，不要从 NBT 文件名反推。
    模板见 [assets/scenes-registration-template.java.txt](assets/scenes-registration-template.java.txt)。
 5. **挂 tag（可选但推荐）。** 见工作流 C；标签会进 index 并高亮。
 6. **跑 datagen 并核验。**
@@ -218,7 +222,14 @@ sceneId 的取名习惯、要讲的步骤，这些本来就不在代码里，搜
        modules/<Module>/src/generated/resources/assets/<modid>/lang \
        --namespace <modid> --scene <sceneId>
    ```
-7. **游戏内确认（有条件必做）。** `/ponder <sceneId>` 直接打开；`/ponder index`、`/ponder tags`、
+7. **每轮完成后自动导出给用户看。** 新建和修改都要录，包括只改一句文案、镜头、时序、UI 或 NBT。每轮改完后对受影响的场景各导出一次；看完视频又修改，就重新导出，不沿用上一版。
+   在 `CTNH-Modules` 根目录用 Lib 的后台录制功能，指定一个加载了这些场景的客户端和带命名空间的 `title(...)` ID（不是机器 ID 或 NBT 路径）。多场用英文逗号分隔。例如：
+   ```powershell
+   .\gradlew.bat :modules:CTNH-Bio:runClient "-PponderExport=ctnhbio:hostile_observation,ctnhbio:hostile_parallel"
+   ```
+   客户端隐藏窗口、自动进独立测试世界并退出，仍需 OpenGL。FFmpeg 未找到时加 `"-PponderFfmpeg=<绝对路径>"`。详见 `CTNH-Modules/modules/CTNH-Lib/ponder/README.md`。
+   按本次构建的 `Ponder MP4:` 输出逐场确认视频可播放，在回复中附上可点击的成片链接。若失败，检查 `modules/<Module>/build/ponder-run/logs/latest.log` 并说明阻碍；不能用旧视频代替。
+8. **游戏内确认（有条件必做）。** `/ponder <sceneId>` 直接打开；`/ponder index`、`/ponder tags`、
    `/ponder reload` 用于索引与热重载。开启 Ponder 客户端的 `editingMode` 会显示缺失文案与场景调试信息。
 
 **验收**：组件能触发场景；场景能开到 `markAsFinished`；每一段文案中英文都能显示（不是 key）；datagen 产物包含全部 key。
@@ -233,6 +244,7 @@ sceneId 的取名习惯、要讲的步骤，这些本来就不在代码里，搜
 4. **改结构展示**：优先调整 NBT 与 `showSection` 选区，不要在场景里堆坐标魔法数字。
 5. **删除步骤**：同步删掉对应 `showText`，否则会留下无意义的一步并让后续 key 空洞。
 6. 重跑 `runData` 并核验 key 数量变化。
+7. **每轮修改都执行工作流 A 第 7 步**，重新录制并交付本轮受影响场景的 MP4。
 
 **验收**：场景步骤与文案自洽；`zh_cn.json` 与 `en_us.json` 的 key 集合完全一致；没有遗留孤立的 `text_N`。
 
@@ -512,7 +524,7 @@ JAVA_HOME=~/.gradle/jdks/eclipse_adoptium-21-amd64-windows.2 ./gradlew :modules:
 ## 何时提问、停止或拒绝
 
 - 锚点不是注册对象、或组件没有任何可指向的 id → 先问用哪个对象，不要编造 id。
-- sceneId 会决定 lang key 与 NBT 路径，用户已有约定时按用户的；没有时给出建议再确认。
+- sceneId 决定 lang key 与 `/ponder` 命令名，NBT 路径由 `addStoryBoard("<path>", ...)` 独立决定，两者不要混为一谈；用户已有约定时按用户的。
 - 结构与步骤描述不足以决定 NBT → 停下来说明缺少什么，不要凭想象写坐标。
 - 要求"直接改 `src/generated/resources` 的 json"→ 拒绝并改走 datagen。
 - 要求手工拼 `.nbt` 二进制或手搭结构 → 改走脚本生成；脚本报错先修蓝图，不要绕开校验。

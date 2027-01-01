@@ -14,7 +14,8 @@ public final class <Module>PonderScenes {
     private <Module>PonderScenes() {}
 
     public static void register(PonderSceneRegistrationHelper<ResourceLocation> helper) {
-        // 1) 本模块机器
+        // 1) 本模块机器：<path> 是 assets/<modid>/ponder/ 下的 NBT 相对路径；
+        //    sceneId 由 <SceneName>::Common 里的 title(...) 第一参数决定，两者可以不同
         helper.forComponents(<机器注册类>.<MACHINE>.getId())
                 .addStoryBoard("<path>", <SceneName>::Common, <Module>PonderTags.<TAG>);
 

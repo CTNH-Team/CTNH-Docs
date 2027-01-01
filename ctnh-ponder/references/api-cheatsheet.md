@@ -72,6 +72,10 @@ public static String tagDescriptionKey(ResourceLocation id) // 上者 + .descrip
 `MultiSceneBuilder`：`addStoryBoard(String schematicPath, PonderStoryBoard, ResourceLocation... tags)`、
 以及 `addStoryBoard(..., PonderStoryBoard, Consumer<StoryBoardEntry> extras)`。
 
+`schematicPath` 只决定 storyboard NBT 的相对路径；**sceneId 是 `PonderStoryBoard` 方法里
+`title(...)` 的第一个参数**，决定 `<modId>.ponder.<sceneId>.*` 与 `/ponder <sceneId>`。两者可以不同，
+例如 `addStoryBoard("ahcc/startup", ...)` 的方法内是 `title("ahcc_startup", ...)`。
+
 `StoryBoardEntry`：`orderBefore(...)` / `orderAfter(...)`（含跨 mod 重载）、`highlightTag(s)`。
 
 `PonderTagRegistrationHelper<ResourceLocation>`：`registerTag(ResourceLocation|String)`、

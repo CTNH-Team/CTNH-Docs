@@ -17,12 +17,16 @@
       否则场景里会是一根没连上的光柱
 - [ ] `--print` 的 footprint 与 `aisle` 一致，`--check` 无 warning
 - [ ] 锚点是注册对象，用 `<RegistryObject>.getId()`，没有字符串拼 id
-- [ ] sceneId 稳定、蛇形、与 storyboard 文件名语义一致
+- [ ] sceneId 稳定、蛇形、模块内唯一（跨模块避免重名）；不要求与 storyboard 文件名一致
+- [ ] 已从 `addStoryBoard("<path>", <Scene>::<Method>)` 指向的方法里读取 `title(...)` 第一参数确认 sceneId；
+      NBT 路径只由 `addStoryBoard` 的 `<path>` 决定
 - [ ] storyboard 位于 `src/main/resources/assets/<modid>/ponder/<path>.nbt`，与 `addStoryBoard("<path>")` 完全对应
 - [ ] 场景类使用模块 `*PonderSceneBuilder`（继承 `CTNHPonderSceneBuilder`），文案全走双语重载
 - [ ] 场景以 `title(...)` 开头、`markAsFinished()` 结尾，步骤间有 `idle` 与 `attachKeyFrame`
 - [ ] 同一机器的多个相关思索可共用一个 Java 类，但各自有独立静态方法、sceneId、注册路径和 NBT
 - [ ] 文案描述的配方触发方式来自 recipe logic / capability 证据，没有把不存在的 UI 操作写进场景
+- [ ] 推荐的演示分支有真实配方、capability 与逻辑支撑；没有把 Tooltip、注释或死代码当行为
+- [ ] 若画面删块、内收、压缩间距或拆开摆放，台词已说明“剖视/仅为展示，实际需接回/保持间距”
 - [ ] 连续动作的节奏按 tick 设计（20 tick = 1 秒；半秒间隔 = `idle(10)`），没有连续 `showText` 重叠
 - [ ] 注册写入 `*PonderScenes.register`，带 tag（若非刻意不加）
 - [ ] 无硬编码方块/物品 id；结构展示来自 NBT 与 `util.select()`，场景坐标与生成的 NBT 一致
@@ -33,6 +37,7 @@
 ## 修改/扩展场景
 
 - [ ] 插入或删除步骤后重跑 `runData`
+- [ ] 未经用户要求，不改既有 Tooltip，包括小作文、吐槽和彩蛋
 - [ ] `zh_cn.json` 与 `en_us.json` 的 ponder key 集合完全一致
 - [ ] 没有孤立的 `text_N`（不存在对应 `showText`）
 - [ ] 关键帧位置仍能覆盖新步骤
@@ -50,6 +55,7 @@
 - [ ] `src/generated/resources/assets/<modid>/lang/en_us.json` 与 `zh_cn.json` 中 `.ponder.` 条目成对
 - [ ] 用 `scripts/check_ponder_lang.py` 按 scene 前缀检查 `header`、`title` 和连续的 `text_N`
 - [ ] 未手工修改 `src/generated/resources`
+- [ ] 每轮新建或修改后用 `-PponderExport` 录制所有受影响的场景，确认本次 MP4 可播放并附链接；录完再改须重录
 - [ ] 有条件时游戏内用 `/ponder <sceneId>` 验证观感与节奏（编译通过 ≠ 可用）
 - [ ] `spotlessCheck` 通过
 
@@ -73,6 +79,7 @@
 - [ ] 改机器字段走 `MachineEdit`（`MachineEdits.add(...)`），没有直接 `modifyBlockEntityNBT` 就指望面板跟着变
 - [ ] 同屏多块面板时确认过它们不互相压住（`showUI` 非阻塞，连续两条本来就会同屏；挤不开就 `.pointing(...)` 或分段）
 - [ ] 面板已经演过的动作没有另配一条重复的 `showControls(...)` 提示
+- [ ] 没有把面板写入、配方填充或并行显示当成机器真能接受该配方的证据；已对照 recipe type / recipe logic / capability
 - [ ] 改过 Lib 的 UI 类之后跑 `:modules:CTNH-Lib:compileJava` 并**完整重启客户端**再验
 
 ## 九宫格工具覆盖层场景
