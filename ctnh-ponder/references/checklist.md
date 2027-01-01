@@ -55,8 +55,10 @@
 - [ ] `src/generated/resources/assets/<modid>/lang/en_us.json` 与 `zh_cn.json` 中 `.ponder.` 条目成对
 - [ ] 用 `scripts/check_ponder_lang.py` 按 scene 前缀检查 `header`、`title` 和连续的 `text_N`
 - [ ] 未手工修改 `src/generated/resources`
-- [ ] 每轮新建或修改后用 `-PponderExport` 录制所有受影响的场景，确认本次 MP4 可播放并附链接；录完再改须重录
-- [ ] 有条件时游戏内用 `/ponder <sceneId>` 验证观感与节奏（编译通过 ≠ 可用）
+- [ ] 每轮新建或修改后用 `-PponderExport` 录制所有受影响的场景，逐场确认本次 MP4 可播放
+- [ ] 已[查看实机视频](../SKILL.md#查看实机视频)或打开抽帧图片，核对开场、改动步骤和结尾的文案、遮挡、指向、UI 高亮与结构变化
+- [ ] 已通过回放或连续帧核对动画和节奏，发现问题后修正、重录并复查，交付最新视频链接并说明实际查看范围
+- [ ] 有条件时在游戏内验证组件入口、索引、标签、关键帧跳转和回退
 - [ ] `spotlessCheck` 通过
 
 ## 边界与纪律

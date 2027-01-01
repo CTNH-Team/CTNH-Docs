@@ -4,7 +4,7 @@ description: >-
   CTNH 模组的 Create Ponder（思索）场景开发与排障指南。覆盖 CTNH-Lib 共享构建器
   （CTNHPonderSceneBuilder / CTNHPonderLang / CTNHPonderTagHelper）、CTNH-Core /
   CTNH-Energy / CTNH-Mana / CTPP 各自的 Plugin-Scenes-Tags 适配层、
-  assets/模块 id/ponder/场景路径.nbt storyboard 资源，以及双语 lang 的 datagen 规则。
+  assets/模块 id/ponder/场景路径.nbt storyboard 资源、双语 lang 的 datagen 规则及实机视频验收。
   新增或修改思索场景、调整 PonderTag、给模块补齐 Ponder 适配层、按上游 Create/GTCEu 补场景、
   或排查场景不显示 / 文案显示成 lang key 时使用。Triggers: Ponder, 思索, pondering, storyboard,
   CTNHPonderSceneBuilder, PonderTag, addStoryBoard, ponder nbt, 场景不显示, MachineUI,
@@ -108,9 +108,9 @@ sceneId 的取名习惯、要讲的步骤，这些本来就不在代码里，搜
        }
    }
    ```
-3. **验证只认 datagen。** 改完跑 `:modules:<Module>:runData`，检查
+3. **用 datagen 核对双语文案，用本轮实机视频检查画面。** 改完跑 `:modules:<Module>:runData`，检查
    `src/generated/resources/assets/<modid>/lang/en_us.json` 与 `zh_cn.json` 中同一批 key **成对出现**。
-   禁止手改 `src/generated/resources`。Ponder 没有运行时输出，datagen 产物就是可核验的回归面。
+   禁止手改 `src/generated/resources`。按工作流 A 第 7 步录制并查看每个受影响的场景。
 4. **模块边界不可越。** 共享构建器、文本助手和 `AE2CablePonderHelper` 归 CTNH-Lib；场景、tag、插件、
    模块专属助手（如 Mana 的 `PonderParticleUtil`）留在所属模块。分步展示 AE2 线缆时，每个场景复用一个
    `AE2CablePonderHelper(scene, util)`，用 `showSectionAndConnect` / `hideSectionAndDisconnect` 更新连接。
@@ -228,11 +228,38 @@ sceneId 的取名习惯、要讲的步骤，这些本来就不在代码里，搜
    .\gradlew.bat :modules:CTNH-Bio:runClient "-PponderExport=ctnhbio:hostile_observation,ctnhbio:hostile_parallel"
    ```
    客户端隐藏窗口、自动进独立测试世界并退出，仍需 OpenGL。FFmpeg 未找到时加 `"-PponderFfmpeg=<绝对路径>"`。详见 `CTNH-Modules/modules/CTNH-Lib/ponder/README.md`。
-   按本次构建的 `Ponder MP4:` 输出逐场确认视频可播放，在回复中附上可点击的成片链接。若失败，检查 `modules/<Module>/build/ponder-run/logs/latest.log` 并说明阻碍；不能用旧视频代替。
-8. **游戏内确认（有条件必做）。** `/ponder <sceneId>` 直接打开；`/ponder index`、`/ponder tags`、
-   `/ponder reload` 用于索引与热重载。开启 Ponder 客户端的 `editingMode` 会显示缺失文案与场景调试信息。
+   按本次构建的 `Ponder MP4:` 输出逐场[查看实机视频](#查看实机视频)，在回复中附上最新成片的可点击链接。
+   若导出失败，检查 `modules/<Module>/build/ponder-run/logs/latest.log` 并说明阻碍，不能用旧视频代替。
+8. **游戏内确认交互（有条件必做）。** 从组件、索引和标签进入场景，试跳转关键帧和回退。
+   `/ponder <sceneId>` 可直达场景，`/ponder index`、`/ponder tags`、`/ponder reload` 用于索引与热重载。
+   开启 Ponder 客户端的 `editingMode` 会显示缺失文案与场景调试信息。
 
 **验收**：组件能触发场景；场景能开到 `markAsFinished`；每一段文案中英文都能显示（不是 key）；datagen 产物包含全部 key。
+
+### 查看实机视频
+
+每次导出后都要**亲自看本轮 MP4 的画面**。能直接看视频就逐场播放，否则用 FFmpeg 抽帧，再用 `view_image` 打开输出的 PNG。日志、文件大小和解码成功都不能证明画面正确。
+
+1. **选时间点。** 看开场、每个新增或改动步骤中文字与目标同屏的时刻、关键变化前中后和结尾。累计 `scene.idle(ticks)`，按 20 tick ≈ 1 秒估算位置。`showText(...)` 和 `showUI(...).show(...)` 不阻塞时间线，别把显示时长再加一遍。遇到淡入淡出就往前后多取几帧。
+2. **对照讲解看画面。** 文字应显示译文且完整可读，镜头应看得见目标，箭头、色柱和 UI 高亮应落在正确的方块或槽位上。检查同屏面板是否互相遮挡，结构变化是否符合讲解，最后一步是否播完。旋转、粒子、转场和阅读节奏要回放或对照带时间点的连续帧，不能凭单帧判断。
+3. **修完再看。** 发现问题就修正，按工作流 B 重新生成、录制并复查受影响的场景。交付时说明看了整段还是抽查了哪些时刻，列出仍未验证的部分。
+
+在 PowerShell 中把 `$video` 换成本次日志里的路径，按场景调整示例秒数。如果录制时指定了 `-PponderFfmpeg`，可直接把该路径赋给 `$ffmpeg`。
+
+```powershell
+$video = '<本次 Ponder MP4: 后的绝对路径>'
+$ffmpeg = (Get-Command ffmpeg -ErrorAction SilentlyContinue).Source
+if (-not $ffmpeg) { $ffmpeg = python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())' }
+& $ffmpeg -v error -xerror -nostdin -i $video -f null -
+if ($LASTEXITCODE -ne 0) { throw 'MP4 解码失败' }
+$frames = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([IO.Path]::GetRandomFileName()))
+foreach ($second in @(3, 7, 12)) {
+    $frame = Join-Path $frames.FullName "$second.png"
+    & $ffmpeg -v error -nostdin -ss $second -i $video -frames:v 1 -update 1 $frame
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $frame)) { throw "抽帧失败 $second s" }
+    $frame
+}
+```
 
 ## 工作流 B：修改或扩展已有场景
 
@@ -244,7 +271,7 @@ sceneId 的取名习惯、要讲的步骤，这些本来就不在代码里，搜
 4. **改结构展示**：优先调整 NBT 与 `showSection` 选区，不要在场景里堆坐标魔法数字。
 5. **删除步骤**：同步删掉对应 `showText`，否则会留下无意义的一步并让后续 key 空洞。
 6. 重跑 `runData` 并核验 key 数量变化。
-7. **每轮修改都执行工作流 A 第 7 步**，重新录制并交付本轮受影响场景的 MP4。
+7. **每轮修改都执行工作流 A 第 7 步**，重新录制本轮受影响的场景，[查看实机视频](#查看实机视频)后交付 MP4。
 
 **验收**：场景步骤与文案自洽；`zh_cn.json` 与 `en_us.json` 的 key 集合完全一致；没有遗留孤立的 `text_N`。
 
@@ -361,7 +388,7 @@ scene.showUI(FULL_UI).at(machinePos)
 - 连续两条 `showUI(...)` 会**同时在屏上**，可以一次摆出两块面板（两种产物、两个仓室各一块）；
   要错开就 `.pointing(...)` 把它们往不同侧推，别指望时间线帮你分先后；
 - 真正占时间线的是 `idle(ticks)`。`show(ticks)` 只决定面板什么时候淡出：给少了会出现"字还在、面板先没了"。
-- 落点会被 `clampOffset` 拉回屏幕内，锚点贴近屏幕边缘不会被裁；但两块面板**是不是互相压住只能游戏内看**。
+- 落点会被 `clampOffset` 拉回屏幕内。两块面板是否互相遮挡，要看实机视频里它们同时显示的画面。
 
 ### 画面板之前要确认的两件事
 
@@ -480,7 +507,7 @@ scene.showToolGrid(machinePos, Direction.NORTH)
 - **不要假装验证过**。编译通过 + `runData` 成功，只证明"代码能编译、lang 能生成"，
   **对场景是否可用几乎零信息量**。按下面的分界老实话说什么验过了：
 
-  | 能静态验证 | 必须游戏内 `/ponder <sceneId>` 看 |
+  | 能静态验证 | 需要查看本轮实机视频或游戏内画面 |
   |-----------|-----------------------------------|
   | 编译通过、lang key 成对生成 | 结构是否显示、位置是否与讲解一致 |
   | NBT 几何（尺寸/越界/地板空洞/连接掩码） | 镜头能不能看见被讲解的方块 |
@@ -488,8 +515,7 @@ scene.showToolGrid(machinePos, Direction.NORTH)
   | 文案无裸 `%`（可 grep 生成物） | 文案长度是否溢出、时序是否够读完 |
   | | 部件遮挡、箭头指向、淡入淡出 |
 
-  交付时**逐条写明哪一格验过、哪一格没验**。把"编译通过"说成"验证完成"，等于让用户
-  替你做验收——本 skill 的返工大多是这样产生的。
+  交付时说明实际检查的项目和范围。抽帧只覆盖所看时刻，单语录像只覆盖该语言，组件入口、标签和跳转等交互要在游戏内另验。
 - **上游方块 id 要落到证据上，不要靠拼名字猜。** 常见来源，按可靠度排序：
   1. 游戏注册日志——跑过一次 `runClient`/`runData` 后，`modules/<Module>/run/logs/debug.log`
      里有 `Registered <id> to registry minecraft:block`，这是运行时真值；
